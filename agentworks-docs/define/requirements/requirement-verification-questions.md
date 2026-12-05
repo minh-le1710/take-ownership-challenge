@@ -13,4 +13,4 @@ B) Tiếng Anh: nhãn theo `docs/requirements.md` (ví dụ "Phone", "Like new",
 
 X) Khác (mô tả sau thẻ [Response]: bên dưới)
 
-[Response]: 
+[Response]: A

@@ -98,3 +98,34 @@ nếu có câu hỏi, hãy hỏi mình bằng tiếng Việt nhé"
 **Context**: Workflow plan created with 5 stages to execute, 1 unit of work.
 
 ---
+
+## Delivery Planning - User Reply / Implementation - Store Foundation Request
+**Timestamp**: 2026-12-05T03:25:24Z
+**User Message**: "Implement the store foundation, in this order:
+
+BACKEND (backend/):
+
+- Product API: list, search by name (case-insensitive), filter by category and by grade, product detail. Read from SQLite via SQLAlchemy Core. Sold-out = stock 0.
+
+FRONTEND (frontend/):
+
+- App shell, routing, and the brand theme from docs/BRAND.md: Instrument Sans for text, JetBrains Mono for numbers/money, colors Sea Green #06D6A0 / Marigold #FFC145 / Coral #F78C6B, light surface #F0F4F5, rounded panels no border. No phone layout, no dark-mode toggle needed.
+
+- Home page: product grid with photo, name, price, condition grade badge (A/B/C/Parts, each its own color), and battery as a NUMBER (not a bar alone). Search box, category filter, grade filter. Sold-out devices show "Sold out".
+
+- Money in VND formatted like 190.000 ₫.
+
+Keep to the API contract from Delivery Planning. Do not touch docs/ or seed/."
+**Agent Reply**: "Read as approval of the execution plan and of the implementation plan for the steps named. Question 1 (UI language) is still unanswered, so the Vietnamese default stays; labels live in one file (frontend/src/labels.ts). Implementing: GET /api/meta, GET /api/products with q/category/grade, GET /api/products/{id} with pytest; frontend shell, router, brand theme, Money, GradeBadge, BatteryBar, Header, Home page with Vitest."
+**Status**: Delivery Planning approved (implicitly, by directing Implementation against the contract)
+**Context**: Implementation Part 2, user-chosen order: store API before rules; cart quote not part of this request.
+
+---
+
+## Implementation - User Question (interrupted test run)
+**Timestamp**: 2026-12-05T03:40:00Z
+**User Message**: "xem thử folder này ở đâu"
+**Agent Reply**: "Gave the absolute path of the project folder. The earlier build and test run was interrupted, so the store foundation is written but not yet verified or committed."
+**Context**: Implementation, store foundation (backend product API, frontend shell and Home page) written and not yet verified.
+
+---
