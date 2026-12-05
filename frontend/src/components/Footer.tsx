@@ -22,7 +22,7 @@ const COLUMNS: { title: string; links: { label: string; to: string }[] }[] = [
   {
     title: 'Hỗ trợ',
     links: [
-      { label: 'Tra cứu đơn hàng', to: '/admin/orders' },
+      { label: 'Tra cứu đơn hàng', to: '/orders/lookup' },
       { label: 'Đổi trả 7 ngày', to: '/#home-promise' },
       { label: 'Liên hệ', to: '/#home-promise' },
     ],

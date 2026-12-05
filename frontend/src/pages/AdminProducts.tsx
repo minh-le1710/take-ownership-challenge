@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useMeta, useProducts, useSaveProduct } from '../api'
+import { ApiError, useAdminOrders, useAdminOverview, useDeleteProduct, useMeta, useProducts, useSaveProduct } from '../api'
 import BatteryBar from '../components/BatteryBar'
 import GradeBadge from '../components/GradeBadge'
-import { PencilIcon, PlusIcon } from '../components/icons'
+import { PencilIcon, PlusIcon, TrashIcon } from '../components/icons'
 import Money from '../components/Money'
 import { CATEGORY_CODES, CATEGORY_LABELS, GRADE_CODES, GRADE_LABELS, t } from '../labels'
 import type { CategoryCode, Product, ProductInput } from '../types'
@@ -21,6 +21,17 @@ const EMPTY: ProductInput = {
 }
 
 const LOW_STOCK = 3
+
+const HAS_ORDERS_MSG = 'Không xóa được: sản phẩm đã có trong đơn hàng. Hãy đặt tồn kho về 0 để ngừng bán.'
+
+function deleteErrorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    const detail = (err.body as { detail?: { code?: string } } | null)?.detail
+    if (err.status === 409 || detail?.code === 'has_orders') return HAS_ORDERS_MSG
+    if (err.status === 404) return 'Không xóa được: sản phẩm không còn tồn tại.'
+  }
+  return 'Không xóa được sản phẩm. Vui lòng thử lại.'
+}
 
 function toInput(p: Product): ProductInput {
   return {
@@ -43,6 +54,11 @@ export default function AdminProducts() {
   const products = useProducts({})
   const meta = useMeta()
   const save = useSaveProduct()
+  const del = useDeleteProduct()
+  const overview = useAdminOverview()
+  const orders = useAdminOrders()
+  const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<ProductInput | null>(null)
   const [category, setCategory] = useState<CategoryCode | 'all'>('all')
@@ -74,6 +90,23 @@ export default function AdminProducts() {
     close()
   }
 
+  function askDelete(id: string) {
+    setDeleteError(null)
+    setConfirmId(id)
+  }
+
+  async function confirmDelete(p: Product) {
+    setDeleteError(null)
+    try {
+      await del.mutateAsync(p.id)
+      if (editingId === p.id) close()
+    } catch (err) {
+      setDeleteError(deleteErrorMessage(err))
+    } finally {
+      setConfirmId(null)
+    }
+  }
+
   // Bring the form into view and focus the first field whenever it opens or switches product.
   useEffect(() => {
     if (!formOpen) return
@@ -100,7 +133,18 @@ export default function AdminProducts() {
   const all = products.data ?? []
   const visible = category === 'all' ? all : all.filter((p) => p.category === category)
   const editing = editingId ? all.find((p) => p.id === editingId) ?? null : null
-  const categoriesInUse = CATEGORY_CODES.filter((c) => (stats.counts.get(c) ?? 0) > 0)
+  // Server numbers from /api/admin/overview; fall back to what the page can compute itself.
+  const ov = overview.data
+  const orderList = orders.data ?? []
+  const kpi = {
+    onSale: ov?.on_sale ?? stats.selling,
+    soldOut: ov?.sold_out ?? stats.out.length,
+    stock: ov?.total_stock ?? stats.units,
+    newOrders: ov?.new_orders ?? orderList.filter((o) => o.status === 'new').length,
+    orderCount: ov?.order_count ?? orderList.length,
+    revenue: ov?.revenue ?? orderList.filter((o) => o.status !== 'cancelled').reduce((sum, o) => sum + o.total, 0),
+  }
+  const lowList: Product[] = ov ? ov.low_stock : [...stats.out, ...stats.low]
 
   return (
     <div className="adm-page">
@@ -126,15 +170,17 @@ export default function AdminProducts() {
 
       {products.data && (
         <>
-          <div className="adm-kpis">
+          <div className="adm-kpis adm-kpis-5">
             <div className="adm-kpi">
-              <div className="adm-kpi-label">Sản phẩm đang bán</div>
-              <div className="adm-kpi-value">{stats.selling}</div>
+              <div className="adm-kpi-label">Đang bán</div>
+              <div className="adm-kpi-value" data-testid="admin-kpi-on-sale">{kpi.onSale}</div>
               <div className="adm-kpi-note">còn hàng trên {stats.total} sản phẩm</div>
             </div>
             <div className="adm-kpi">
               <div className="adm-kpi-label">{t.soldOut}</div>
-              <div className={stats.out.length > 0 ? 'adm-kpi-value is-alert' : 'adm-kpi-value'}>{stats.out.length}</div>
+              <div className={kpi.soldOut > 0 ? 'adm-kpi-value is-alert' : 'adm-kpi-value'} data-testid="admin-kpi-sold-out">
+                {kpi.soldOut}
+              </div>
               <div className="adm-kpi-note">
                 {stats.out.length > 0 ? stats.out.map((p) => p.name).join(', ') : 'Tất cả đều còn hàng'}
               </div>
@@ -142,16 +188,23 @@ export default function AdminProducts() {
             <div className="adm-kpi">
               <div className="adm-kpi-label">Tổng tồn kho</div>
               <div className="adm-kpi-value">
-                {stats.units} <span className="adm-kpi-unit">máy</span>
+                <span data-testid="admin-kpi-stock">{kpi.stock}</span> <span className="adm-kpi-unit">máy</span>
               </div>
               <div className="adm-kpi-note">
-                {stats.low.length} sản phẩm còn {LOW_STOCK} máy trở xuống
+                {ov ? ov.low_stock_count : stats.low.length + stats.out.length} sản phẩm còn {LOW_STOCK} máy trở xuống
               </div>
             </div>
             <div className="adm-kpi">
-              <div className="adm-kpi-label">{t.categoryLabel}</div>
-              <div className="adm-kpi-value">{categoriesInUse.length}</div>
-              <div className="adm-kpi-note">{categoriesInUse.map((c) => CATEGORY_LABELS[c]).join(', ') || '—'}</div>
+              <div className="adm-kpi-label">Đơn mới</div>
+              <div className="adm-kpi-value" data-testid="admin-kpi-new-orders">{kpi.newOrders}</div>
+              <div className="adm-kpi-note">trên {kpi.orderCount} đơn</div>
+            </div>
+            <div className="adm-kpi">
+              <div className="adm-kpi-label">Doanh thu</div>
+              <div className="adm-kpi-value adm-kpi-money" data-testid="admin-kpi-revenue">
+                <Money value={kpi.revenue} />
+              </div>
+              <div className="adm-kpi-note">Không tính đơn đã hủy</div>
             </div>
           </div>
 
@@ -178,6 +231,15 @@ export default function AdminProducts() {
               ))}
             </div>
           </div>
+
+          {deleteError && (
+            <p className="adm-alert" role="alert" data-testid="admin-delete-error">
+              <span>{deleteError}</span>
+              <button type="button" className="adm-alert-close" aria-label="Đóng thông báo" onClick={() => setDeleteError(null)}>
+                ×
+              </button>
+            </p>
+          )}
 
           <div className="adm-card adm-table-card" data-testid="admin-products-table">
             <div className="adm-table-scroll">
@@ -234,17 +296,52 @@ export default function AdminProducts() {
                           {out ? t.soldOut : 'Đang bán'}
                         </td>
                         <td className="adm-right">
-                          <button
-                            type="button"
-                            className={isEditing ? 'adm-icon-btn is-active' : 'adm-icon-btn'}
-                            data-testid="admin-edit-product"
-                            aria-label={`${t.edit} ${p.name}`}
-                            title={t.edit}
-                            onClick={() => open(p)}
-                          >
-                            <PencilIcon />
-                            <span className="adm-sr">{t.edit}</span>
-                          </button>
+                          {confirmId === p.id ? (
+                            <div className="adm-confirm" role="group" aria-label={`Xác nhận xóa ${p.name}`}>
+                              <span className="adm-confirm-text">Xóa sản phẩm này?</span>
+                              <button
+                                type="button"
+                                className="adm-btn adm-btn-sm adm-btn-danger"
+                                data-testid="admin-delete-confirm"
+                                disabled={del.isPending}
+                                onClick={() => confirmDelete(p)}
+                              >
+                                Xóa
+                              </button>
+                              <button
+                                type="button"
+                                className="adm-btn adm-btn-sm adm-btn-grey"
+                                disabled={del.isPending}
+                                onClick={() => setConfirmId(null)}
+                              >
+                                {t.cancel}
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="adm-row-actions">
+                              <button
+                                type="button"
+                                className={isEditing ? 'adm-icon-btn is-active' : 'adm-icon-btn'}
+                                data-testid="admin-edit-product"
+                                aria-label={`${t.edit} ${p.name}`}
+                                title={t.edit}
+                                onClick={() => open(p)}
+                              >
+                                <PencilIcon />
+                                <span className="adm-sr">{t.edit}</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="adm-icon-btn adm-icon-btn-danger"
+                                data-testid="admin-delete-product"
+                                aria-label={`Xóa ${p.name}`}
+                                title="Xóa"
+                                onClick={() => askDelete(p.id)}
+                              >
+                                <TrashIcon />
+                              </button>
+                            </div>
+                          )}
                         </td>
                       </tr>
                     )
@@ -414,28 +511,40 @@ export default function AdminProducts() {
                 <h2 id="adm-low-title" className="adm-h3">Tồn kho thấp</h2>
                 <span className="adm-muted adm-small">từ {LOW_STOCK} máy trở xuống</span>
               </div>
-              {stats.low.length === 0 && stats.out.length === 0 ? (
+              {lowList.length === 0 ? (
                 <p className="adm-muted adm-small">Không có sản phẩm nào sắp hết.</p>
               ) : (
-                <ul className="adm-low-list">
-                  {[...stats.out, ...stats.low].map((p) => (
-                    <li key={p.id}>
-                      <div className="adm-thumb adm-thumb-sm">
-                        {p.image_url ? <img src={p.image_url} alt="" width={40} height={40} loading="lazy" /> : null}
-                      </div>
-                      <div className="adm-grow">
-                        <div className="adm-name">{p.name}</div>
-                        <div className="adm-id">{p.id}</div>
-                      </div>
-                      {isOut(p) ? (
-                        <span className="adm-tag adm-tag-raspberry">{t.soldOut}</span>
-                      ) : (
-                        <span className="adm-stock-low adm-small">
-                          còn <span className="adm-mono">{p.stock}</span>
-                        </span>
-                      )}
-                    </li>
-                  ))}
+                <ul className="adm-low-list" data-testid="admin-low-stock">
+                  {lowList.map((p) => {
+                    const current = all.find((x) => x.id === p.id) ?? p
+                    return (
+                      <li key={p.id}>
+                        <div className="adm-thumb adm-thumb-sm">
+                          {p.image_url ? <img src={p.image_url} alt="" width={40} height={40} loading="lazy" /> : null}
+                        </div>
+                        <div className="adm-grow">
+                          <div className="adm-name">{p.name}</div>
+                          <div className="adm-id">{p.id}</div>
+                        </div>
+                        {isOut(p) ? (
+                          <span className="adm-tag adm-tag-raspberry">{t.soldOut}</span>
+                        ) : (
+                          <span className="adm-stock-low adm-small">
+                            còn <span className="adm-mono">{p.stock}</span>
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className="adm-icon-btn"
+                          aria-label={`${t.edit} ${p.name}`}
+                          title={t.edit}
+                          onClick={() => open(current)}
+                        >
+                          <PencilIcon />
+                        </button>
+                      </li>
+                    )
+                  })}
                 </ul>
               )}
             </section>

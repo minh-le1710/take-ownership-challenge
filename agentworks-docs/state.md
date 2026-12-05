@@ -52,6 +52,6 @@
 
 ## Current Status
 - **Lifecycle Phase**: DELIVER
-- **Active Stage**: Hand-off to crew (post-implementation extras)
-- **Next Stage**: Crew implements backend B1–B6, then frontend F1–F6, per agentworks-docs/deliver/plans/crew-handoff.md
-- **Status**: Store and admin done; frontend rebuilt to the design canvas; npm test green
+- **Active Stage**: Build and Verify complete; all extras done
+- **Next Stage**: None planned
+- **Status**: Store, admin and six extras (API + UI) done; npm test green; pushed to main

@@ -248,6 +248,11 @@ export default function Confirmation() {
               Xem đơn trong admin
             </Link>
           </div>
+          <p className="conf-lookup-link">
+            <Link to={`/orders/lookup?phone=${encodeURIComponent(order.customer.phone)}`} className="link">
+              Tra cứu đơn bằng số điện thoại
+            </Link>
+          </p>
         </section>
 
         <aside className="conf-side">

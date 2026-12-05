@@ -25,10 +25,17 @@ export interface Meta {
   images: string[]
 }
 
+export type ProductSort = 'price_asc' | 'price_desc' | 'battery_asc' | 'battery_desc'
+
 export interface ProductFilters {
   q?: string
   category?: CategoryCode
   grade?: GradeCode
+  sort?: ProductSort
+  battery_min?: number
+  price_min?: number
+  price_max?: number
+  in_stock?: boolean
 }
 
 export interface ProductInput {
@@ -90,4 +97,15 @@ export interface Order {
   total: number
   status: StatusCode
   created_at: string
+}
+
+export interface Overview {
+  on_sale: number
+  sold_out: number
+  total_stock: number
+  new_orders: number
+  revenue: number
+  order_count: number
+  low_stock_count: number
+  low_stock: Product[]
 }

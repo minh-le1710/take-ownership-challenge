@@ -22,7 +22,7 @@ Chạy từ gốc repo:
 | `npm install` | Cài cả frontend và backend (`postinstall` chạy `uv sync`) |
 | `npm run dev` | Chạy backend (cổng 8000) và frontend (cổng 5173) cùng lúc |
 | `npm run seed` | Đặt lại DB về 10 máy mẫu, xóa mọi đơn |
-| `npm test` | Chạy pytest + Vitest + 1 e2e Playwright; đỏ nếu có test nào hỏng |
+| `npm test` | Chạy pytest + Vitest + 2 e2e Playwright; đỏ nếu có test nào hỏng |
 
 `npm install` rồi `npm run dev` là đủ, không có bước thủ công ẩn. DB tự tạo và tự nạp seed ở lần chạy đầu.
 
@@ -41,7 +41,7 @@ Chạy từ gốc repo:
 4. **Ship + tổng đúng; chặn mua quá tồn/hết hàng** — Đạt. `backend/app/rules.py` (ship miễn phí từ 500.000 ₫, ngược lại 30.000 ₫); test `backend/tests/test_rules.py` (shipping) + `test_cart_and_orders.py` (stock: sold_out, over_stock, trừ kho). Giỏ/checkout lấy tổng từ `POST /api/cart/quote`.
 5. **Admin thêm/sửa sản phẩm (gồm hạng + pin); store cập nhật ngay** — Đạt. `pages/AdminProducts.tsx`; backend `POST`/`PUT /api/admin/products` với luật pin BR-2 (bắt buộc cho laptop/phone/tablet, cấm cho phụ kiện); test `backend/tests/test_admin_api.py`. Query invalidate để store cập nhật ngay.
 6. **Mọi thay đổi còn sau restart; `npm run seed` khôi phục mẫu** — Đạt. Dữ liệu lưu SQLite `backend/data/shop.db`; `backend/seed.py` + `npm run seed` reset về seed. DB bị `.gitignore` bỏ qua.
-7. **`npm test` xanh (có test ship + stock); console sạch** — Đạt. `npm test` = 79 pytest + 11 Vitest + 2 Playwright, tất cả xanh. Cả 2 e2e kiểm `console error` rỗng.
+7. **`npm test` xanh (có test ship + stock); console sạch** — Đạt. `npm test` = 79 pytest + 24 Vitest + 2 Playwright, tất cả xanh. Cả 2 e2e kiểm `console error` rỗng.
 8. **Giao diện theo brand (docs/BRAND.md)** — Đạt. `frontend/src/styles.css`, `components/layout.css` và CSS từng trang trong `pages/`: màu Sea Green/Marigold/Coral/Cerulean/Raspberry, nền #F0F4F5, panel trắng bo góc không viền; font Instrument Sans + Instrument Serif + JetBrains Mono (Google Fonts trong `index.html`); logo SVG + favicon; header 2 tầng + footer nhiều cột.
 
 ## Extras đã làm
@@ -52,20 +52,21 @@ Có giao diện:
 - **Validate checkout**: SĐT 10 số bắt đầu bằng `0`, email `name@domain.com`; sai thì báo lỗi và không tạo đơn (`pages/Checkout.tsx`). (Tiêu chí gốc chỉ bắt 4 field không trống; đây là validate định dạng — extra.)
 - **Giao diện kiểu shop điện máy**: header 2 tầng, footer nhiều cột, logo/favicon SVG (ngoài yêu cầu cơ bản).
 
-Có API và test backend (`backend/tests/test_extras.py`), **giao diện chưa nối**:
+- **Giao diện kiểu Amazon** theo canvas thiết kế (https://claude.ai/artifact/WxNC9h5eRBHKaAm7MF39ph): trang chủ có banner + thẻ danh mục, lọc thì hiện kết quả ngay kèm breadcrumb; admin có layout riêng.
 
-| Extra | Endpoint |
-|---|---|
-| Sắp xếp theo giá / pin | `GET /api/products?sort=price_asc\|price_desc\|battery_asc\|battery_desc` |
-| Lọc pin, khoảng giá, còn hàng | `GET /api/products?battery_min=&price_min=&price_max=&in_stock=true` |
-| Xóa sản phẩm | `DELETE /api/admin/products/{id}` → `204`; `409 has_orders` nếu sản phẩm đã có trong đơn |
-| Đổi trạng thái đơn, hủy thì hoàn kho | `PATCH /api/admin/orders/{code}` body `{"status": "shipping"}`; đơn `completed`/`cancelled` không đổi được nữa (`409 invalid_transition`) |
-| Tra cứu đơn theo SĐT | `GET /api/orders/lookup?phone=0901234567` → đơn mới nhất trước |
-| Tổng quan admin | `GET /api/admin/overview` → `on_sale`, `sold_out`, `total_stock`, `new_orders`, `revenue` (đơn không hủy, gồm ship); `GET /api/admin/products/low-stock?max=3` |
+Sáu extra có cả API, giao diện và test (backend `backend/tests/test_extras.py`, frontend `frontend/tests/*-extras*`, `admin-*.test.tsx`, `order-lookup.test.tsx`):
+
+| Extra | Giao diện | Endpoint |
+|---|---|---|
+| Sắp xếp theo giá / pin | Trang chủ: ô "Sắp xếp theo" (`Home.tsx`) | `GET /api/products?sort=price_asc\|price_desc\|battery_asc\|battery_desc` |
+| Lọc pin, khoảng giá, còn hàng | Trang chủ: cột Bộ lọc, chip bỏ lọc (`Home.tsx`) | `GET /api/products?battery_min=&price_min=&price_max=&in_stock=true` |
+| Xóa sản phẩm | Admin sản phẩm: nút xóa, xác nhận ngay trên dòng; báo lỗi khi máy đã có trong đơn (`AdminProducts.tsx`) | `DELETE /api/admin/products/{id}` → `204`; `409 has_orders` |
+| Đổi trạng thái đơn, hủy thì hoàn kho | Admin đơn: nút Giao hàng / Đã giao / Hủy đơn, tab lọc theo trạng thái (`AdminOrders.tsx`) | `PATCH /api/admin/orders/{code}`; đơn `completed`/`cancelled` không đổi được (`409 invalid_transition`) |
+| Tra cứu đơn theo SĐT | Trang `/orders/lookup`, link từ header, footer và trang đặt hàng thành công (`OrderLookup.tsx`) | `GET /api/orders/lookup?phone=0901234567` |
+| Tổng quan admin | 5 ô số liệu (gồm doanh thu) và thẻ tồn kho thấp (`AdminProducts.tsx`) | `GET /api/admin/overview`; `GET /api/admin/products/low-stock?max=3` |
 
 Sửa lỗi thêm: `POST /api/cart/quote` chỉ cộng tiền và phí ship cho dòng mua được; giỏ không có dòng nào mua được thì tổng là 0.
 
 ## Phần chưa làm
 
-- Giao diện cho 6 extra trong bảng trên (backend đã xong).
 - Không có: đăng nhập, thanh toán online, mã giảm giá, layout điện thoại, dark mode (đề không yêu cầu).

@@ -138,3 +138,12 @@ Keep to the API contract from Delivery Planning. Do not touch docs/ or seed/."
 **Agent Reply**: "Frontend rebuilt to the Amazon-style design canvas (https://claude.ai/artifact/WxNC9h5eRBHKaAm7MF39ph) with logic, API, test ids and validation unchanged; npm test green (67 pytest, 11 Vitest, 2 Playwright). Wrote agentworks-docs/deliver/plans/crew-handoff.md: backend tasks B1–B6 (sort, extra filters, delete product, order status with restock on cancel, order lookup by phone, admin overview) and frontend tasks F1–F6 that wire them in."
 **Status**: Handed off; frontend changes not yet committed at hand-off time
 **Context**: Post-implementation extras. Locked contract unchanged so far; B1–B6 add optional params and new endpoints only.
+
+---
+
+## Extras - Frontend for the six extras, pushed to main
+**Timestamp**: 2026-12-05T07:30:00Z
+**User Message**: "làm hết những extra còn lại và push lên main luôn nhé"
+**Agent Reply**: "Crew had already built backend B1–B6. Added API hooks/types, then wired F1–F6: Home sort + battery/price/in-stock filters, admin delete with inline confirm, admin order status with cancel restock, order lookup page by phone, admin overview KPIs and low-stock card. npm test green (79 pytest, 24 Vitest, 2 Playwright). SUBMISSION.md updated."
+**Status**: All listed extras done
+**Context**: Post-implementation extras, frontend side.

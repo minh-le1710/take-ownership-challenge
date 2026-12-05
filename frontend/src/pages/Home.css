@@ -770,3 +770,96 @@ a.home-hero-tile:hover {
   color: var(--ink);
   font-weight: 600;
 }
+
+/* Battery, price and stock filters; sort select in the results bar */
+.home-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line, #E3E9EB);
+}
+
+.home-fieldset legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.home-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.home-radio input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--cerulean, #118AB2);
+}
+
+.home-instock {
+  padding-top: 16px;
+  border-top: 1px solid var(--line, #E3E9EB);
+  font-weight: 600;
+}
+
+.home-price-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.home-price-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.home-filters .field label.home-price-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-price-form .field-error {
+  margin: 0;
+}
+
+.home-price-form .btn {
+  align-self: flex-start;
+}
+
+.home-results-tools {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.home-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.home-sort label {
+  font-weight: 600;
+  color: var(--muted, #4A6670);
+  white-space: nowrap;
+}
+
+.home-sort .select {
+  width: auto;
+  min-width: 170px;
+}

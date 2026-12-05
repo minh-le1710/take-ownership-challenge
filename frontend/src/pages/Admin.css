@@ -920,3 +920,79 @@ select.adm-input {
 .adm-empty .adm-btn {
   margin-top: 8px;
 }
+
+/* ---------- Products page: 5 KPI tiles, delete flow ---------- */
+.adm-kpis.adm-kpis-5 {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+
+.adm-row-actions {
+  display: inline-flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.adm-icon-btn-danger:hover {
+  background: var(--raspberry-soft, #FDE8EE);
+  color: var(--raspberry-ink, #C42F55);
+}
+
+.adm-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.adm-confirm-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--raspberry-ink, #C42F55);
+}
+
+.adm-btn.adm-btn-sm {
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.adm-btn-danger {
+  background: var(--raspberry, #EF476F);
+  color: #FFFFFF;
+}
+
+.adm-btn-danger:hover:not(:disabled) {
+  background: var(--raspberry-ink, #C42F55);
+}
+
+.adm-alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--raspberry-soft, #FDE8EE);
+  border: 1px solid var(--raspberry, #EF476F);
+  color: var(--raspberry-ink, #C42F55);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.adm-alert-close {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+
+.adm-alert-close:focus-visible {
+  outline: 2px solid var(--cerulean, #118AB2);
+  outline-offset: 2px;
+}

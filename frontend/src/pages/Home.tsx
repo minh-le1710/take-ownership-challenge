@@ -1,17 +1,123 @@
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useEffect, useRef } from 'react'
-import type { MouseEvent, SVGProps } from 'react'
+import { useState } from 'react'
+import type { FormEvent, MouseEvent, SVGProps } from 'react'
 import { useMeta, useProducts } from '../api'
 import GradeBadge from '../components/GradeBadge'
 import Money from '../components/Money'
 import ProductCard from '../components/ProductCard'
 import { SearchIcon } from '../components/icons'
 import { CATEGORY_CODES, CATEGORY_LABELS, GRADE_CODES, GRADE_LABELS, t } from '../labels'
-import type { CategoryCode, GradeCode, Product, ProductFilters } from '../types'
+import { formatVnd } from '../money'
+import type { CategoryCode, GradeCode, Product, ProductFilters, ProductSort } from '../types'
 import './Home.css'
 
 function pick<T extends string>(value: string | null, allowed: readonly T[]): T | undefined {
   return allowed.includes(value as T) ? (value as T) : undefined
+}
+
+// Whole number from the URL, clamped to [min, max]; anything non-numeric is ignored.
+function pickNumber(value: string | null, min: number, max: number): number | undefined {
+  if (value === null || value.trim() === '') return undefined
+  const n = Number(value)
+  if (!Number.isFinite(n)) return undefined
+  return Math.min(max, Math.max(min, Math.round(n)))
+}
+
+const SORT_OPTIONS: { value: '' | ProductSort; label: string }[] = [
+  { value: '', label: 'Nổi bật' },
+  { value: 'price_asc', label: 'Giá thấp đến cao' },
+  { value: 'price_desc', label: 'Giá cao đến thấp' },
+  { value: 'battery_desc', label: 'Pin cao nhất' },
+  { value: 'battery_asc', label: 'Pin thấp nhất' },
+]
+const SORT_CODES = SORT_OPTIONS.map((o) => o.value).filter(Boolean) as ProductSort[]
+
+const BATTERY_OPTIONS = [90, 80, 70]
+
+const PRICE_RANGES: { label: string; min?: number; max?: number }[] = [
+  { label: 'Dưới 2 triệu', max: 2_000_000 },
+  { label: '2 – 5 triệu', min: 2_000_000, max: 5_000_000 },
+  { label: '5 – 10 triệu', min: 5_000_000, max: 10_000_000 },
+  { label: 'Trên 10 triệu', min: 10_000_000 },
+]
+
+function priceLabel(min?: number, max?: number): string {
+  if (min !== undefined && max !== undefined) return `${formatVnd(min)} – ${formatVnd(max)}`
+  if (max !== undefined) return `Đến ${formatVnd(max)}`
+  return `Từ ${formatVnd(min ?? 0)}`
+}
+
+// Custom price range: applied to the URL only on "Áp dụng", and only when Từ <= Đến.
+function PriceForm({ min, max, onApply }: { min?: number; max?: number; onApply: (min: string, max: string) => void }) {
+  const [error, setError] = useState('')
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const data = new FormData(e.currentTarget)
+    const read = (key: string) => {
+      const raw = String(data.get(key) ?? '').trim()
+      const n = raw === '' ? NaN : Number(raw)
+      return Number.isFinite(n) && n >= 0 ? String(Math.round(n)) : ''
+    }
+    const nextMin = read('price_min')
+    const nextMax = read('price_max')
+    if (nextMin && nextMax && Number(nextMin) > Number(nextMax)) {
+      setError('Giá từ phải nhỏ hơn giá đến')
+      return
+    }
+    setError('')
+    onApply(nextMin, nextMax)
+  }
+
+  return (
+    <form className="home-price-form" onSubmit={submit} noValidate>
+      <div className="home-price-inputs">
+        <div className="field">
+          <label htmlFor="home-price-min" className="home-price-label">Từ</label>
+          <input
+            id="home-price-min"
+            name="price_min"
+            type="number"
+            min={0}
+            step={100000}
+            inputMode="numeric"
+            className={error ? 'input is-invalid' : 'input'}
+            defaultValue={min ?? ''}
+            placeholder="0"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'home-price-error' : undefined}
+            data-testid="home-price-min"
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="home-price-max" className="home-price-label">Đến</label>
+          <input
+            id="home-price-max"
+            name="price_max"
+            type="number"
+            min={0}
+            step={100000}
+            inputMode="numeric"
+            className={error ? 'input is-invalid' : 'input'}
+            defaultValue={max ?? ''}
+            placeholder="Không giới hạn"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'home-price-error' : undefined}
+            data-testid="home-price-max"
+          />
+        </div>
+      </div>
+      {error && (
+        <p id="home-price-error" className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="submit" className="btn btn-grey btn-sm" data-testid="home-price-apply">
+        Áp dụng
+      </button>
+    </form>
+  )
 }
 
 // One-line meaning of each condition grade (static store policy copy).
@@ -122,6 +228,16 @@ export default function Home() {
     q: params.get('q') ?? '',
     category: pick<CategoryCode>(params.get('category'), CATEGORY_CODES),
     grade: pick<GradeCode>(params.get('grade'), GRADE_CODES),
+    sort: pick<ProductSort>(params.get('sort'), SORT_CODES),
+    battery_min: pickNumber(params.get('battery_min'), 0, 100),
+    price_min: pickNumber(params.get('price_min'), 0, Number.MAX_SAFE_INTEGER),
+    price_max: pickNumber(params.get('price_max'), 0, Number.MAX_SAFE_INTEGER),
+    in_stock: params.get('in_stock') === 'true' ? true : undefined,
+  }
+  // A reversed price range would be rejected by the API (422): ignore it rather than error.
+  if (filters.price_min !== undefined && filters.price_max !== undefined && filters.price_min > filters.price_max) {
+    filters.price_min = undefined
+    filters.price_max = undefined
   }
   const meta = useMeta()
   const products = useProducts(filters)
@@ -137,25 +253,35 @@ export default function Home() {
   const categories = meta.data?.categories.map((c) => c.slug) ?? CATEGORY_CODES
   const grades = meta.data?.grades.map((g) => g.code) ?? GRADE_CODES
 
-  function update(key: string, value: string) {
+  function updateMany(values: Record<string, string>) {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev)
-        if (value) next.set(key, value)
-        else next.delete(key)
+        for (const [key, value] of Object.entries(values)) {
+          if (value) next.set(key, value)
+          else next.delete(key)
+        }
         return next
       },
       { replace: true },
     )
   }
 
+  function update(key: string, value: string) {
+    updateMany({ [key]: value })
+  }
+
+  function setPrice(min?: number | string, max?: number | string) {
+    updateMany({ price_min: min === undefined ? '' : String(min), price_max: max === undefined ? '' : String(max) })
+  }
+
   function clearAll() {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev)
-        next.delete('q')
-        next.delete('category')
-        next.delete('grade')
+        for (const key of ['q', 'category', 'grade', 'sort', 'battery_min', 'price_min', 'price_max', 'in_stock']) {
+          next.delete(key)
+        }
         return next
       },
       { replace: true },
@@ -168,10 +294,19 @@ export default function Home() {
     return `?${next.toString()}`
   }
 
-  const hasFilters = Boolean(filters.q?.trim() || filters.category || filters.grade)
+  const hasPrice = filters.price_min !== undefined || filters.price_max !== undefined
+  const hasFilters = Boolean(
+    filters.q?.trim() ||
+      filters.category ||
+      filters.grade ||
+      filters.battery_min !== undefined ||
+      hasPrice ||
+      filters.in_stock,
+  )
   // Browsing a category or grade (from the header, a card or the grade table) shows the results
   // straight away, like a search results page; the hero and category cards are for the landing view.
-  const browsing = hasFilters
+  // Sorting is not a filter (no chip), but it also switches to the results view.
+  const browsing = hasFilters || Boolean(filters.sort)
 
   const location = useLocation()
   const firstRender = useRef(true)
@@ -197,7 +332,7 @@ export default function Home() {
     filters.q?.trim() ? `“${filters.q.trim()}”` : null,
   ]
     .filter(Boolean)
-    .join(' · ')
+    .join(' · ') || 'Tất cả sản phẩm'
 
   // Hero: one laptop and one phone with photos, falling back to any two products with photos.
   const withPhoto = all.filter((p) => p.image_url)
@@ -378,6 +513,67 @@ export default function Home() {
               </select>
             </div>
 
+            <fieldset className="home-fieldset" data-testid="home-battery-filter">
+              <legend>Pin</legend>
+              <label className="home-radio">
+                <input
+                  type="radio"
+                  name="home-battery"
+                  value=""
+                  checked={filters.battery_min === undefined}
+                  onChange={() => update('battery_min', '')}
+                />
+                Bất kỳ
+              </label>
+              {BATTERY_OPTIONS.map((value) => (
+                <label key={value} className="home-radio">
+                  <input
+                    type="radio"
+                    name="home-battery"
+                    value={value}
+                    checked={filters.battery_min === value}
+                    onChange={() => update('battery_min', String(value))}
+                  />
+                  Từ {value}% trở lên
+                </label>
+              ))}
+            </fieldset>
+
+            <fieldset className="home-fieldset">
+              <legend>Giá</legend>
+              <label className="home-radio">
+                <input type="radio" name="home-price-range" checked={!hasPrice} onChange={() => setPrice()} />
+                Bất kỳ
+              </label>
+              {PRICE_RANGES.map((range) => (
+                <label key={range.label} className="home-radio">
+                  <input
+                    type="radio"
+                    name="home-price-range"
+                    checked={filters.price_min === range.min && filters.price_max === range.max && hasPrice}
+                    onChange={() => setPrice(range.min, range.max)}
+                  />
+                  {range.label}
+                </label>
+              ))}
+              <PriceForm
+                key={`${filters.price_min ?? ''}-${filters.price_max ?? ''}`}
+                min={filters.price_min}
+                max={filters.price_max}
+                onApply={(min, max) => setPrice(min, max)}
+              />
+            </fieldset>
+
+            <label className="home-radio home-instock">
+              <input
+                type="checkbox"
+                checked={Boolean(filters.in_stock)}
+                onChange={(e) => update('in_stock', e.target.checked ? 'true' : '')}
+                data-testid="home-in-stock"
+              />
+              Chỉ hiện hàng còn
+            </label>
+
             <div className="home-legend">
               <h3>Hạng tình trạng</h3>
               <ul>
@@ -399,11 +595,29 @@ export default function Home() {
                 <h2 className="home-results-title">{hasFilters ? 'Kết quả' : 'Tất cả sản phẩm'}</h2>
                 <p className="home-results-sub">Giá và tình trạng mỗi máy được kiểm định trước khi bán.</p>
               </div>
-              {shown && (
-                <p className="home-result-count" data-testid="home-result-count">
-                  {t.resultCount(shown.length)}
-                </p>
-              )}
+              <div className="home-results-tools">
+                {shown && (
+                  <p className="home-result-count" data-testid="home-result-count">
+                    {t.resultCount(shown.length)}
+                  </p>
+                )}
+                <span className="home-sort">
+                  <label htmlFor="home-sort">Sắp xếp theo:</label>
+                  <select
+                    id="home-sort"
+                    className="select"
+                    value={filters.sort ?? ''}
+                    onChange={(e) => update('sort', e.target.value)}
+                    data-testid="home-sort-select"
+                  >
+                    {SORT_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </div>
             </div>
 
             {hasFilters && (
@@ -431,6 +645,31 @@ export default function Home() {
                     aria-label={`Bỏ lọc ${t.grade} ${filters.grade}`}
                   >
                     {t.grade} {filters.grade} · {GRADE_LABELS[filters.grade]} <CloseIcon />
+                  </button>
+                )}
+                {filters.battery_min !== undefined && (
+                  <button
+                    type="button"
+                    className="home-chip"
+                    onClick={() => update('battery_min', '')}
+                    aria-label={`Bỏ lọc pin từ ${filters.battery_min}%`}
+                  >
+                    Pin từ {filters.battery_min}% <CloseIcon />
+                  </button>
+                )}
+                {hasPrice && (
+                  <button
+                    type="button"
+                    className="home-chip"
+                    onClick={() => setPrice()}
+                    aria-label={`Bỏ lọc giá: ${priceLabel(filters.price_min, filters.price_max)}`}
+                  >
+                    {priceLabel(filters.price_min, filters.price_max)} <CloseIcon />
+                  </button>
+                )}
+                {filters.in_stock && (
+                  <button type="button" className="home-chip" onClick={() => update('in_stock', '')} aria-label="Bỏ lọc còn hàng">
+                    Còn hàng <CloseIcon />
                   </button>
                 )}
                 <button type="button" className="home-textbtn" onClick={clearAll}>

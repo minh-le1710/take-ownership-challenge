@@ -101,7 +101,7 @@ export default function Header() {
           </span>
         </Link>
 
-        <Link to="/admin/orders" className="hd-block hd-two-line hd-orders">
+        <Link to="/orders/lookup" className="hd-block hd-two-line hd-orders">
           <span className="hd-small">Đơn hàng</span>
           <span className="hd-strong">&amp; Trả hàng</span>
         </Link>
