@@ -139,6 +139,10 @@ class StatusUpdate(BaseModel):
 
 
 class Overview(BaseModel):
+    on_sale: int
+    sold_out: int
+    total_stock: int
+    new_orders: int
     revenue: int
     order_count: int
     low_stock_count: int

@@ -1,5 +1,6 @@
 """Place an order (one transaction, lowers stock) and read one by code."""
 
+import re
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,6 +13,8 @@ from ..schemas import Customer, Order, OrderLineOut, OrderRequest
 from .cart import merge_lines
 
 router = APIRouter(prefix="/api")
+
+PHONE_RE = re.compile(r"0\d{9}")
 
 
 def _now() -> str:
@@ -85,6 +88,19 @@ def find_orders_by_phone(phone: str, engine: Engine = Depends(get_engine)) -> li
     phone = phone.strip()
     if not phone:
         raise HTTPException(status_code=422, detail=[{"loc": ["query", "phone"], "msg": "required"}])
+    return _orders_for_phone(engine, phone)
+
+
+@router.get("/orders/lookup")
+def lookup_orders(phone: str, engine: Engine = Depends(get_engine)) -> list[Order]:
+    """Order lookup with a checked phone number: exactly 10 digits starting with 0."""
+    phone = phone.strip()
+    if not PHONE_RE.fullmatch(phone):
+        raise HTTPException(status_code=422, detail=[{"loc": ["query", "phone"], "msg": "10 digits starting with 0"}])
+    return _orders_for_phone(engine, phone)
+
+
+def _orders_for_phone(engine: Engine, phone: str) -> list[Order]:
     with engine.connect() as conn:
         codes = conn.execute(
             select(orders.c.code).where(orders.c.customer_phone == phone).order_by(orders.c.id.desc())

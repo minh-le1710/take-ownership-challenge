@@ -149,9 +149,27 @@ def test_overview_empty_shop(client):
     body = client.get("/api/admin/overview").json()
     assert body["revenue"] == 0
     assert body["order_count"] == 0
+    assert body["new_orders"] == 0
+    assert (body["on_sale"], body["sold_out"], body["total_stock"]) == (8, 2, 65)
     # stock <= 3, sold out included: d03 (0), d08 (0), d06 (2), d04 (3)
     assert [p["id"] for p in body["low_stock"]] == ["d03", "d08", "d06", "d04"]
     assert body["low_stock_count"] == 4
+
+
+def test_overview_counts_follow_orders(client):
+    first = place(client, [{"product_id": "d06", "quantity": 2}])  # d06 now sold out
+    place(client, [{"product_id": "d09", "quantity": 1}])
+    set_status(client, first["code"], "shipping")
+    body = client.get("/api/admin/overview").json()
+    assert body["new_orders"] == 1
+    assert (body["on_sale"], body["sold_out"], body["total_stock"]) == (7, 3, 62)
+
+
+def test_low_stock_endpoint(client):
+    res = client.get("/api/admin/products/low-stock")
+    assert [p["id"] for p in res.json()] == ["d03", "d08", "d06", "d04"]
+    assert [p["id"] for p in client.get("/api/admin/products/low-stock", params={"max": 0}).json()] == ["d03", "d08"]
+    assert client.get("/api/admin/products/low-stock", params={"max": -1}).status_code == 422
 
 
 def test_overview_revenue_skips_cancelled_and_includes_shipping(client):
@@ -183,6 +201,22 @@ def test_lookup_unknown_phone_is_empty(client):
 def test_lookup_needs_a_phone(client):
     assert client.get("/api/orders").status_code == 422
     assert client.get("/api/orders", params={"phone": "  "}).status_code == 422
+
+
+def test_lookup_route_by_phone(client):
+    first = place(client, [{"product_id": "d09", "quantity": 1}])
+    place(client, [{"product_id": "d10", "quantity": 1}], {**CUSTOMER, "phone": "0911111111"})
+    second = place(client, [{"product_id": "d05", "quantity": 1}])
+    res = client.get("/api/orders/lookup", params={"phone": "0901234567"})
+    assert res.status_code == 200
+    assert [o["code"] for o in res.json()] == [second["code"], first["code"]]
+    assert client.get("/api/orders/lookup", params={"phone": "0999999999"}).json() == []
+
+
+def test_lookup_route_checks_phone_format(client):
+    for bad in ("", "090123456", "09012345678", "1901234567", "09012a4567"):
+        assert client.get("/api/orders/lookup", params={"phone": bad}).status_code == 422, bad
+    assert client.get("/api/orders/lookup").status_code == 422
 
 
 # Delete product

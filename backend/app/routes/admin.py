@@ -1,6 +1,6 @@
 """Admin: create, update and delete products; list orders, change their status; overview numbers."""
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import Engine, delete, func, select, update
 
 from ..db import IMAGES_DIR, get_engine
@@ -160,14 +160,41 @@ def change_order_status(code: str, body: StatusUpdate, engine: Engine = Depends(
 
 @router.get("/overview")
 def overview(engine: Engine = Depends(get_engine)) -> Overview:
-    """Revenue (every order not cancelled, shipping included), order count, devices with stock <= 3."""
+    """Shop numbers: products on sale and sold out, total stock, new orders, revenue, devices with stock <= 3.
+
+    Revenue is the total of every order not cancelled, shipping included.
+    """
     with engine.connect() as conn:
         revenue = conn.execute(
             select(func.coalesce(func.sum(orders.c.total), 0)).where(orders.c.status != "cancelled")
         ).scalar_one()
         order_count = conn.execute(select(func.count()).select_from(orders)).scalar_one()
-        low_rows = conn.execute(
-            select(products).where(products.c.stock <= LOW_STOCK_MAX).order_by(products.c.stock, products.c.id)
+        new_orders = conn.execute(select(func.count()).where(orders.c.status == "new")).scalar_one()
+        on_sale = conn.execute(select(func.count()).where(products.c.stock > 0)).scalar_one()
+        sold_out = conn.execute(select(func.count()).where(products.c.stock == 0)).scalar_one()
+        total_stock = conn.execute(select(func.coalesce(func.sum(products.c.stock), 0))).scalar_one()
+    low_stock = _low_stock(engine, LOW_STOCK_MAX)
+    return Overview(
+        on_sale=on_sale,
+        sold_out=sold_out,
+        total_stock=total_stock,
+        new_orders=new_orders,
+        revenue=revenue,
+        order_count=order_count,
+        low_stock_count=len(low_stock),
+        low_stock=low_stock,
+    )
+
+
+@router.get("/products/low-stock")
+def low_stock_products(max: int = Query(default=LOW_STOCK_MAX, ge=0), engine: Engine = Depends(get_engine)) -> list[Product]:
+    """Products with stock <= max (sold out included), lowest stock first."""
+    return _low_stock(engine, max)
+
+
+def _low_stock(engine: Engine, max_stock: int) -> list[Product]:
+    with engine.connect() as conn:
+        rows = conn.execute(
+            select(products).where(products.c.stock <= max_stock).order_by(products.c.stock, products.c.id)
         ).all()
-    low_stock = [product_from_row(r) for r in low_rows]
-    return Overview(revenue=revenue, order_count=order_count, low_stock_count=len(low_stock), low_stock=low_stock)
+    return [product_from_row(r) for r in rows]
