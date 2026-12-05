@@ -1,13 +1,25 @@
-"""Admin: create and update products, list orders."""
+"""Admin: create, update and delete products; list orders, change their status; overview numbers."""
 
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import Engine, select
+from fastapi import APIRouter, Depends, HTTPException, Response
+from sqlalchemy import Engine, delete, func, select, update
 
 from ..db import IMAGES_DIR, get_engine
 from ..models import order_lines, orders, products
-from ..schemas import Customer, Order, OrderLineOut, Product, ProductInput, product_from_row
+from ..schemas import (
+    Customer,
+    Order,
+    OrderLineOut,
+    Overview,
+    Product,
+    ProductInput,
+    StatusUpdate,
+    product_from_row,
+)
+from .orders import load_order
 
 router = APIRouter(prefix="/api/admin")
+
+LOW_STOCK_MAX = 3
 
 
 def _available_images() -> set[str]:
@@ -93,3 +105,52 @@ def list_orders(engine: Engine = Depends(get_engine)) -> list[Order]:
             )
         )
     return result
+
+
+@router.delete("/products/{product_id}", status_code=204)
+def delete_product(product_id: str, engine: Engine = Depends(get_engine)) -> Response:
+    # Past orders keep working: each order line stores its own product name and unit price.
+    with engine.begin() as conn:
+        result = conn.execute(delete(products).where(products.c.id == product_id))
+    if result.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(status_code=204)
+
+
+@router.put("/orders/{code}/status")
+def change_order_status(code: str, body: StatusUpdate, engine: Engine = Depends(get_engine)) -> Order:
+    """Move an order to a new status. Cancelling puts its items back in stock; a cancelled order stays cancelled."""
+    with engine.begin() as conn:
+        row = conn.execute(select(orders.c.id, orders.c.status).where(orders.c.code == code)).first()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Not found")
+        order_id, current = row
+        if current == "cancelled" and body.status != "cancelled":
+            # Reopening would need the stock again, which may be gone; refuse instead of overselling.
+            raise HTTPException(status_code=409, detail={"code": "order_cancelled", "order_code": code})
+        if body.status == "cancelled" and current != "cancelled":
+            lines = conn.execute(
+                select(order_lines.c.product_id, order_lines.c.quantity).where(order_lines.c.order_id == order_id)
+            ).all()
+            for product_id, quantity in lines:
+                # A product deleted since the order has no stock to return; the update then touches no row.
+                conn.execute(
+                    update(products).where(products.c.id == product_id).values(stock=products.c.stock + quantity)
+                )
+        conn.execute(update(orders).where(orders.c.id == order_id).values(status=body.status))
+    return load_order(engine, code)
+
+
+@router.get("/overview")
+def overview(engine: Engine = Depends(get_engine)) -> Overview:
+    """Revenue (every order not cancelled, shipping included), order count, devices with stock <= 3."""
+    with engine.connect() as conn:
+        revenue = conn.execute(
+            select(func.coalesce(func.sum(orders.c.total), 0)).where(orders.c.status != "cancelled")
+        ).scalar_one()
+        order_count = conn.execute(select(func.count()).select_from(orders)).scalar_one()
+        low_rows = conn.execute(
+            select(products).where(products.c.stock <= LOW_STOCK_MAX).order_by(products.c.stock, products.c.id)
+        ).all()
+    low_stock = [product_from_row(r) for r in low_rows]
+    return Overview(revenue=revenue, order_count=order_count, low_stock_count=len(low_stock), low_stock=low_stock)

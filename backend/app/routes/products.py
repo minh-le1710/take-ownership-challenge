@@ -1,13 +1,21 @@
 """Store endpoints: health, meta, product list and product detail."""
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, func, nulls_last, select
 
 from ..db import IMAGES_DIR, get_engine, load_seed
 from ..models import products
-from ..schemas import STATUSES, CategoryCode, GradeCode, Meta, Product, product_from_row
+from ..schemas import STATUSES, CategoryCode, GradeCode, Meta, Product, ProductSort, product_from_row
 
 router = APIRouter(prefix="/api")
+
+SORT_ORDER = {
+    "price_asc": products.c.price.asc(),
+    "price_desc": products.c.price.desc(),
+    # Accessories have no battery; they go last either way.
+    "battery_asc": nulls_last(products.c.battery.asc()),
+    "battery_desc": nulls_last(products.c.battery.desc()),
+}
 
 
 @router.get("/health")
@@ -27,9 +35,11 @@ def list_products(
     q: str | None = None,
     category: CategoryCode | None = None,
     grade: GradeCode | None = None,
+    sort: ProductSort | None = None,
     engine: Engine = Depends(get_engine),
 ) -> list[Product]:
-    stmt = select(products).order_by(products.c.id)
+    stmt = select(products)
+    stmt = stmt.order_by(SORT_ORDER[sort], products.c.id) if sort else stmt.order_by(products.c.id)
     term = (q or "").strip()
     if term:
         stmt = stmt.where(func.casefold(products.c.name).contains(term.casefold(), autoescape=True))

@@ -1,0 +1,149 @@
+"""Extras: sort, order status with stock return, overview, order lookup by phone, product delete."""
+
+CUSTOMER = {"name": "Nguyễn Văn A", "phone": "0901234567", "email": "a@example.com", "address": "12 Lê Lợi"}
+
+
+def place(client, lines, customer=CUSTOMER):
+    res = client.post("/api/orders", json={"customer": customer, "lines": lines})
+    assert res.status_code == 201, res.text
+    return res.json()
+
+
+def stock(client, product_id):
+    return client.get(f"/api/products/{product_id}").json()["stock"]
+
+
+def set_status(client, code, status):
+    return client.put(f"/api/admin/orders/{code}/status", json={"status": status})
+
+
+# Sort
+
+
+def test_sort_by_price(client):
+    asc = [p["price"] for p in client.get("/api/products", params={"sort": "price_asc"}).json()]
+    assert asc == sorted(asc)
+    desc = [p["price"] for p in client.get("/api/products", params={"sort": "price_desc"}).json()]
+    assert desc == sorted(desc, reverse=True)
+
+
+def test_sort_by_battery_puts_accessories_last(client):
+    ids = [p["id"] for p in client.get("/api/products", params={"sort": "battery_desc"}).json()]
+    assert ids[0] == "d07"  # 95 %
+    assert ids[-2:] == ["d09", "d10"]  # no battery
+    ids = [p["id"] for p in client.get("/api/products", params={"sort": "battery_asc"}).json()]
+    assert ids[0] == "d06"  # 61 %
+    assert ids[-2:] == ["d09", "d10"]
+
+
+def test_sort_combines_with_filters(client):
+    res = client.get("/api/products", params={"category": "dien-thoai", "sort": "price_asc"})
+    assert [p["id"] for p in res.json()] == ["d06", "d05", "d04"]
+
+
+def test_unknown_sort_is_rejected(client):
+    assert client.get("/api/products", params={"sort": "name"}).status_code == 422
+
+
+# Order status
+
+
+def test_status_change(client):
+    order = place(client, [{"product_id": "d09", "quantity": 1}])
+    res = set_status(client, order["code"], "shipping")
+    assert res.status_code == 200
+    assert res.json()["status"] == "shipping"
+
+
+def test_cancel_returns_items_to_stock(client):
+    order = place(client, [{"product_id": "d09", "quantity": 3}, {"product_id": "d06", "quantity": 2}])
+    assert (stock(client, "d09"), stock(client, "d06")) == (27, 0)
+    assert set_status(client, order["code"], "cancelled").status_code == 200
+    assert (stock(client, "d09"), stock(client, "d06")) == (30, 2)
+
+
+def test_cancel_twice_returns_stock_once(client):
+    order = place(client, [{"product_id": "d09", "quantity": 3}])
+    set_status(client, order["code"], "cancelled")
+    set_status(client, order["code"], "cancelled")
+    assert stock(client, "d09") == 30
+
+
+def test_cancelled_order_cannot_reopen(client):
+    order = place(client, [{"product_id": "d09", "quantity": 1}])
+    set_status(client, order["code"], "cancelled")
+    res = set_status(client, order["code"], "new")
+    assert res.status_code == 409
+    assert res.json()["detail"]["code"] == "order_cancelled"
+
+
+def test_status_change_errors(client):
+    assert set_status(client, "TO-999999", "shipping").status_code == 404
+    order = place(client, [{"product_id": "d09", "quantity": 1}])
+    assert set_status(client, order["code"], "lost").status_code == 422
+
+
+# Overview
+
+
+def test_overview_empty_shop(client):
+    body = client.get("/api/admin/overview").json()
+    assert body["revenue"] == 0
+    assert body["order_count"] == 0
+    # stock <= 3, sold out included: d03 (0), d08 (0), d06 (2), d04 (3)
+    assert [p["id"] for p in body["low_stock"]] == ["d03", "d08", "d06", "d04"]
+    assert body["low_stock_count"] == 4
+
+
+def test_overview_revenue_skips_cancelled_and_includes_shipping(client):
+    place(client, [{"product_id": "d09", "quantity": 1}])  # 190.000 + 30.000 ship
+    cancelled = place(client, [{"product_id": "d10", "quantity": 1}])  # 2.900.000, free ship
+    set_status(client, cancelled["code"], "cancelled")
+    body = client.get("/api/admin/overview").json()
+    assert body["revenue"] == 220_000
+    assert body["order_count"] == 2
+
+
+# Order lookup by phone
+
+
+def test_lookup_by_phone_newest_first(client):
+    first = place(client, [{"product_id": "d09", "quantity": 1}])
+    place(client, [{"product_id": "d10", "quantity": 1}], {**CUSTOMER, "phone": "0911111111"})
+    second = place(client, [{"product_id": "d05", "quantity": 1}])
+    res = client.get("/api/orders", params={"phone": " 0901234567 "})
+    assert res.status_code == 200
+    assert [o["code"] for o in res.json()] == [second["code"], first["code"]]
+    assert res.json()[0]["status"] == "new"
+
+
+def test_lookup_unknown_phone_is_empty(client):
+    assert client.get("/api/orders", params={"phone": "0999999999"}).json() == []
+
+
+def test_lookup_needs_a_phone(client):
+    assert client.get("/api/orders").status_code == 422
+    assert client.get("/api/orders", params={"phone": "  "}).status_code == 422
+
+
+# Delete product
+
+
+def test_delete_product(client):
+    assert client.delete("/api/admin/products/d10").status_code == 204
+    assert client.get("/api/products/d10").status_code == 404
+    assert len(client.get("/api/products").json()) == 9
+
+
+def test_delete_missing_product(client):
+    assert client.delete("/api/admin/products/nope").status_code == 404
+
+
+def test_deleted_product_keeps_its_past_orders(client):
+    order = place(client, [{"product_id": "d10", "quantity": 1}])
+    client.delete("/api/admin/products/d10")
+    res = client.get(f"/api/orders/{order['code']}")
+    assert res.status_code == 200
+    assert res.json()["lines"][0]["product_name"] == "AirPods Pro thế hệ 2"
+    # Cancelling it still works; there is no stock left to return.
+    assert set_status(client, order["code"], "cancelled").status_code == 200

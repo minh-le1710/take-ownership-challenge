@@ -8,6 +8,7 @@ CategoryCode = Literal["laptop", "dien-thoai", "may-tinh-bang", "phu-kien"]
 GradeCode = Literal["A", "B", "C", "Parts"]
 StatusCode = Literal["new", "shipping", "completed", "cancelled"]
 STATUSES: list[str] = ["new", "shipping", "completed", "cancelled"]
+ProductSort = Literal["price_asc", "price_desc", "battery_asc", "battery_desc"]
 
 
 class Category(BaseModel):
@@ -131,3 +132,14 @@ class Order(BaseModel):
     total: int
     status: str
     created_at: str
+
+
+class StatusUpdate(BaseModel):
+    status: StatusCode
+
+
+class Overview(BaseModel):
+    revenue: int
+    order_count: int
+    low_stock_count: int
+    low_stock: list[Product]

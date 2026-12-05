@@ -76,15 +76,28 @@ def place_order(body: OrderRequest, engine: Engine = Depends(get_engine)) -> Ord
                 update(products).where(products.c.id == p["id"]).values(stock=p["stock"] - qty)
             )
 
-    return _load_order(engine, code)
+    return load_order(engine, code)
+
+
+@router.get("/orders")
+def find_orders_by_phone(phone: str, engine: Engine = Depends(get_engine)) -> list[Order]:
+    """Order lookup for customers: every order placed with this phone number, newest first."""
+    phone = phone.strip()
+    if not phone:
+        raise HTTPException(status_code=422, detail=[{"loc": ["query", "phone"], "msg": "required"}])
+    with engine.connect() as conn:
+        codes = conn.execute(
+            select(orders.c.code).where(orders.c.customer_phone == phone).order_by(orders.c.id.desc())
+        ).scalars().all()
+    return [load_order(engine, code) for code in codes]
 
 
 @router.get("/orders/{code}")
 def get_order(code: str, engine: Engine = Depends(get_engine)) -> Order:
-    return _load_order(engine, code)
+    return load_order(engine, code)
 
 
-def _load_order(engine: Engine, code: str) -> Order:
+def load_order(engine: Engine, code: str) -> Order:
     with engine.connect() as conn:
         order_row = conn.execute(select(orders).where(orders.c.code == code)).first()
         if order_row is None:
