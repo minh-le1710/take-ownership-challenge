@@ -1,52 +1,77 @@
 import { Link } from 'react-router-dom'
-import { CATEGORY_CODES, CATEGORY_LABELS, t } from '../labels'
+import { t } from '../labels'
+import Logo from './Logo'
 
-const YEAR = new Date().getFullYear()
+const COLUMNS: { title: string; links: { label: string; to: string }[] }[] = [
+  {
+    title: 'Về Take Ownership',
+    links: [
+      { label: 'Giới thiệu', to: '/#home-promise' },
+      { label: 'Quy trình kiểm định', to: '/#home-grades' },
+      { label: 'Tuyển dụng', to: '/#home-promise' },
+    ],
+  },
+  {
+    title: 'Mua sắm',
+    links: [
+      { label: 'Bảng hạng tình trạng', to: '/#home-grades' },
+      { label: 'Chính sách pin', to: '/#home-grades' },
+      { label: 'Bảo hành 12 tháng', to: '/#home-promise' },
+    ],
+  },
+  {
+    title: 'Hỗ trợ',
+    links: [
+      { label: 'Tra cứu đơn hàng', to: '/admin/orders' },
+      { label: 'Đổi trả 7 ngày', to: '/#home-promise' },
+      { label: 'Liên hệ', to: '/#home-promise' },
+    ],
+  },
+  {
+    title: 'Thanh toán & Giao hàng',
+    links: [
+      { label: 'Thanh toán khi nhận hàng', to: '/checkout' },
+      { label: 'Phí giao hàng', to: '/cart' },
+      { label: 'Giao nhanh 2 giờ', to: '/#home-promise' },
+    ],
+  },
+]
+
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
 
 export default function Footer() {
   return (
-    <footer className="site-footer" data-testid="site-footer">
-      <div className="footer-columns">
-        <div className="footer-col">
-          <span className="footer-brand">Take Ownership</span>
-          <p className="muted">
-            Thiết bị tân trang được kiểm tra kỹ. Ghi rõ tình trạng và pin cho từng máy.
-          </p>
-        </div>
+    <footer className="ft" data-testid="site-footer">
+      <button type="button" className="ft-top" onClick={scrollToTop}>
+        Lên đầu trang
+      </button>
 
-        <div className="footer-col">
-          <h3>{t.categoryLabel}</h3>
-          <ul>
-            {CATEGORY_CODES.map((code) => (
-              <li key={code}>
-                <Link to={`/?category=${code}`}>{CATEGORY_LABELS[code]}</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="footer-col">
-          <h3>Chính sách</h3>
-          <ul>
-            <li><Link to="/">Về chúng tôi</Link></li>
-            <li><Link to="/">Bảo hành</Link></li>
-            <li><Link to="/">Cách mua hàng</Link></li>
-          </ul>
-        </div>
-
-        <div className="footer-col">
-          <h3>Liên hệ</h3>
-          <ul className="footer-contact">
-            <li>123 Lê Lợi, Quận 1, TP.HCM</li>
-            <li className="num">0901 234 567</li>
-            <li>hello@takeownership.vn</li>
-          </ul>
+      <div className="ft-main">
+        <div className="ft-columns">
+          {COLUMNS.map((col) => (
+            <div className="ft-col" key={col.title}>
+              <h3>{col.title}</h3>
+              <ul>
+                {col.links.map((link) => (
+                  <li key={link.label}>
+                    <Link to={link.to}>{link.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </div>
 
-      <div className="footer-bottom">
-        <span className="muted">© {YEAR} Take Ownership. Thiết bị tân trang, minh bạch tình trạng.</span>
-        <a href="/images/CREDITS.md" target="_blank" rel="noreferrer" className="muted">
+      <div className="ft-bottom">
+        <Link to="/" className="ft-brand">
+          <Logo size={28} />
+          <span>Take Ownership</span>
+        </Link>
+        <span className="ft-copy">© 2026 Take Ownership. Đồ công nghệ tân trang, kiểm định rõ ràng.</span>
+        <a href="/images/CREDITS.md" target="_blank" rel="noreferrer" className="ft-credits">
           {t.photoCredits}
         </a>
       </div>

@@ -129,3 +129,12 @@ Keep to the API contract from Delivery Planning. Do not touch docs/ or seed/."
 **Context**: Implementation, store foundation (backend product API, frontend shell and Home page) written and not yet verified.
 
 ---
+
+---
+
+## Hand-off - Frontend rebuilt from design canvas, backend extras handed to crew
+**Timestamp**: 2026-12-05T04:35:00Z
+**User Message**: "bàn giao cho crew làm nhé"
+**Agent Reply**: "Frontend rebuilt to the Amazon-style design canvas (https://claude.ai/artifact/WxNC9h5eRBHKaAm7MF39ph) with logic, API, test ids and validation unchanged; npm test green (67 pytest, 11 Vitest, 2 Playwright). Wrote agentworks-docs/deliver/plans/crew-handoff.md: backend tasks B1–B6 (sort, extra filters, delete product, order status with restock on cancel, order lookup by phone, admin overview) and frontend tasks F1–F6 that wire them in."
+**Status**: Handed off; frontend changes not yet committed at hand-off time
+**Context**: Post-implementation extras. Locked contract unchanged so far; B1–B6 add optional params and new endpoints only.

@@ -3,6 +3,7 @@ import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
 import { CartProvider } from './cart'
 import Footer from './components/Footer'
 import Header from './components/Header'
+import AdminLayout from './pages/AdminLayout'
 import AdminOrders from './pages/AdminOrders'
 import AdminProducts from './pages/AdminProducts'
 import Cart from './pages/Cart'
@@ -40,9 +41,11 @@ export default function App() {
               <Route path="cart" element={<Cart />} />
               <Route path="checkout" element={<Checkout />} />
               <Route path="confirmation/:code" element={<Confirmation />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+            <Route element={<AdminLayout />}>
               <Route path="admin" element={<AdminProducts />} />
               <Route path="admin/orders" element={<AdminOrders />} />
-              <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
         </BrowserRouter>
