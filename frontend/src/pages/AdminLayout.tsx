@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAdminOrders } from '../api'
 import { t } from '../labels'
 import './Admin.css'
+import Logo, { Wordmark } from '../components/Logo'
 
 // Seller-Central style shell for the admin pages: dark top bar, white sidebar, content on the right.
 // It does not render the store Header/Footer (no cart, no search).
@@ -68,14 +69,6 @@ const ExternalIcon = () => (
     <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
   </Icon>
 )
-const RefreshMark = () => (
-  <Icon width={20} height={20} strokeWidth={2.25}>
-    <path d="M21 12a9 9 0 0 1-15.4 6.4" />
-    <path d="M3 12a9 9 0 0 1 15.4-6.4" />
-    <path d="M18 2v4h-4" />
-    <path d="M6 22v-4h4" />
-  </Icon>
-)
 
 const navClass = ({ isActive }: { isActive: boolean }) => (isActive ? 'adm-nav is-active' : 'adm-nav')
 
@@ -88,10 +81,8 @@ export default function AdminLayout() {
       <header className="adm-topbar">
         <div className="adm-topbar-inner">
           <Link to="/admin" className="adm-brand">
-            <span className="adm-brand-mark">
-              <RefreshMark />
-            </span>
-            <span className="adm-brand-name">Take Ownership</span>
+            <Logo size={32} />
+            <Wordmark className="adm-brand-name" />
             <span className="adm-brand-pill">{t.admin}</span>
           </Link>
           <Link to="/" className="adm-topbar-link">

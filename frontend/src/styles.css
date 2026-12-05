@@ -719,3 +719,34 @@ button {
 .product-card.is-sold-out .product-card-placeholder {
   opacity: .7;
 }
+
+/* ---------- Brand: logo mark + wordmark (header, footer, admin) ---------- */
+.logo-mark {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 25%;
+  box-shadow: 0 2px 8px rgba(4, 35, 46, 0.35);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28em;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.wordmark-take {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.wordmark-own {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.18em;
+  letter-spacing: 0;
+  color: var(--sea);
+}

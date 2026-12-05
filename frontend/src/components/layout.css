@@ -1,15 +1,5 @@
 /* Store layout: two-row header, footer, 404 card. Prefixes: .hd-, .ft-, .nf-, .logo-mark */
 
-/* ---------- Logo mark ---------- */
-.logo-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  background: var(--sea);
-  color: #ffffff;
-}
-
 /* ---------- Header ---------- */
 .hd {
   font-family: var(--font-sans);

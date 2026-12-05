@@ -3,7 +3,7 @@ import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCart } from '../cart'
 import { CATEGORY_CODES, CATEGORY_LABELS, t } from '../labels'
 import { CartIcon, ChevronDownIcon, GlobeIcon, MenuIcon, PinIcon, SearchIcon } from './icons'
-import Logo from './Logo'
+import Logo, { Wordmark } from './Logo'
 import './layout.css'
 
 export default function Header() {
@@ -45,7 +45,7 @@ export default function Header() {
         <div className="hd-brand">
           <Link to="/" className="hd-block hd-brand-link" data-testid="header-brand-link">
             <Logo size={32} />
-            <span className="hd-wordmark">Take Ownership</span>
+            <Wordmark className="hd-wordmark" />
           </Link>
           <span className="hd-tagline" aria-hidden="true">
             đồ tân trang

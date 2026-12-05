@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { t } from '../labels'
-import Logo from './Logo'
+import Logo, { Wordmark } from './Logo'
 
 const COLUMNS: { title: string; links: { label: string; to: string }[] }[] = [
   {
@@ -67,8 +67,8 @@ export default function Footer() {
 
       <div className="ft-bottom">
         <Link to="/" className="ft-brand">
-          <Logo size={28} />
-          <span>Take Ownership</span>
+          <Logo size={30} />
+          <Wordmark className="ft-wordmark" />
         </Link>
         <span className="ft-copy">© 2026 Take Ownership. Đồ công nghệ tân trang, kiểm định rõ ràng.</span>
         <a href="/images/CREDITS.md" target="_blank" rel="noreferrer" className="ft-credits">
