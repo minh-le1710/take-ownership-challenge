@@ -41,16 +41,31 @@ Chạy từ gốc repo:
 4. **Ship + tổng đúng; chặn mua quá tồn/hết hàng** — Đạt. `backend/app/rules.py` (ship miễn phí từ 500.000 ₫, ngược lại 30.000 ₫); test `backend/tests/test_rules.py` (shipping) + `test_cart_and_orders.py` (stock: sold_out, over_stock, trừ kho). Giỏ/checkout lấy tổng từ `POST /api/cart/quote`.
 5. **Admin thêm/sửa sản phẩm (gồm hạng + pin); store cập nhật ngay** — Đạt. `pages/AdminProducts.tsx`; backend `POST`/`PUT /api/admin/products` với luật pin BR-2 (bắt buộc cho laptop/phone/tablet, cấm cho phụ kiện); test `backend/tests/test_admin_api.py`. Query invalidate để store cập nhật ngay.
 6. **Mọi thay đổi còn sau restart; `npm run seed` khôi phục mẫu** — Đạt. Dữ liệu lưu SQLite `backend/data/shop.db`; `backend/seed.py` + `npm run seed` reset về seed. DB bị `.gitignore` bỏ qua.
-7. **`npm test` xanh (có test ship + stock); console sạch** — Đạt. `npm test` = 48 pytest + 11 Vitest + 2 Playwright, tất cả xanh. Cả 2 e2e kiểm `console error` rỗng.
-8. **Giao diện theo brand (docs/BRAND.md)** — Đạt. `frontend/src/styles.css`: màu Sea Green/Marigold/Coral/Cerulean/Raspberry, nền #F0F4F5, panel trắng bo góc không viền; font Instrument Sans + Instrument Serif + JetBrains Mono (Google Fonts trong `index.html`); logo SVG + favicon; header 2 tầng + footer nhiều cột.
+7. **`npm test` xanh (có test ship + stock); console sạch** — Đạt. `npm test` = 79 pytest + 11 Vitest + 2 Playwright, tất cả xanh. Cả 2 e2e kiểm `console error` rỗng.
+8. **Giao diện theo brand (docs/BRAND.md)** — Đạt. `frontend/src/styles.css`, `components/layout.css` và CSS từng trang trong `pages/`: màu Sea Green/Marigold/Coral/Cerulean/Raspberry, nền #F0F4F5, panel trắng bo góc không viền; font Instrument Sans + Instrument Serif + JetBrains Mono (Google Fonts trong `index.html`); logo SVG + favicon; header 2 tầng + footer nhiều cột.
 
 ## Extras đã làm
 
+Có giao diện:
+
 - **Giỏ sống qua refresh**: giỏ lưu `localStorage` (`frontend/src/cart.tsx`); test `frontend/tests/cart.test.tsx`.
 - **Validate checkout**: SĐT 10 số bắt đầu bằng `0`, email `name@domain.com`; sai thì báo lỗi và không tạo đơn (`pages/Checkout.tsx`). (Tiêu chí gốc chỉ bắt 4 field không trống; đây là validate định dạng — extra.)
-- **Header kiểu shop điện máy + footer nhiều cột + logo/favicon SVG** (ngoài yêu cầu cơ bản).
+- **Giao diện kiểu shop điện máy**: header 2 tầng, footer nhiều cột, logo/favicon SVG (ngoài yêu cầu cơ bản).
+
+Có API và test backend (`backend/tests/test_extras.py`), **giao diện chưa nối**:
+
+| Extra | Endpoint |
+|---|---|
+| Sắp xếp theo giá / pin | `GET /api/products?sort=price_asc\|price_desc\|battery_asc\|battery_desc` |
+| Lọc pin, khoảng giá, còn hàng | `GET /api/products?battery_min=&price_min=&price_max=&in_stock=true` |
+| Xóa sản phẩm | `DELETE /api/admin/products/{id}` → `204`; `409 has_orders` nếu sản phẩm đã có trong đơn |
+| Đổi trạng thái đơn, hủy thì hoàn kho | `PATCH /api/admin/orders/{code}` body `{"status": "shipping"}`; đơn `completed`/`cancelled` không đổi được nữa (`409 invalid_transition`) |
+| Tra cứu đơn theo SĐT | `GET /api/orders/lookup?phone=0901234567` → đơn mới nhất trước |
+| Tổng quan admin | `GET /api/admin/overview` → `on_sale`, `sold_out`, `total_stock`, `new_orders`, `revenue` (đơn không hủy, gồm ship); `GET /api/admin/products/low-stock?max=3` |
+
+Sửa lỗi thêm: `POST /api/cart/quote` chỉ cộng tiền và phí ship cho dòng mua được; giỏ không có dòng nào mua được thì tổng là 0.
 
 ## Phần chưa làm
 
-- Các extra còn lại trong requirements chưa làm do giới hạn thời gian: sắp xếp theo giá/pin, xóa sản phẩm trong admin, đổi trạng thái đơn (hoàn kho khi hủy), order lookup theo SĐT, admin overview doanh thu.
+- Giao diện cho 6 extra trong bảng trên (backend đã xong).
 - Không có: đăng nhập, thanh toán online, mã giảm giá, layout điện thoại, dark mode (đề không yêu cầu).
