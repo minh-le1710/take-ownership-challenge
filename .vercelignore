@@ -1,0 +1,8 @@
+node_modules
+.venv
+backend/data
+test-results
+playwright-report
+agentworks-docs
+.kiro
+e2e
