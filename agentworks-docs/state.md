@@ -51,7 +51,7 @@
 - [ ] Operate - PLACEHOLDER
 
 ## Current Status
-- **Lifecycle Phase**: DEFINE
-- **Active Stage**: Delivery Planning complete, awaiting approval
-- **Next Stage**: Implementation, step 2 (rules)
-- **Status**: Waiting for the user to approve the plan and answer question 1
+- **Lifecycle Phase**: DELIVER
+- **Active Stage**: Hand-off to crew (post-implementation extras)
+- **Next Stage**: Crew implements backend B1–B6, then frontend F1–F6, per agentworks-docs/deliver/plans/crew-handoff.md
+- **Status**: Store and admin done; frontend rebuilt to the design canvas; npm test green

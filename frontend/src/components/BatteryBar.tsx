@@ -11,7 +11,7 @@ function level(value: number): 'good' | 'fair' | 'low' {
   return 'low'
 }
 
-// Battery health as a number, with a bar beside it. Accessories have no battery.
+// Battery health: label, a small bar, then the number. Accessories have no battery.
 export default function BatteryBar({ value, testId }: Props) {
   if (value === null) {
     return (
@@ -23,7 +23,6 @@ export default function BatteryBar({ value, testId }: Props) {
   return (
     <div className="battery" data-testid={testId}>
       <span className="battery-label">{t.battery}</span>
-      <span className="battery-value num">{value}%</span>
       <span
         className="battery-bar"
         role="progressbar"
@@ -34,6 +33,7 @@ export default function BatteryBar({ value, testId }: Props) {
       >
         <span className={`battery-fill battery-${level(value)}`} style={{ width: `${value}%` }} />
       </span>
+      <span className="battery-value num">{value}%</span>
     </div>
   )
 }
