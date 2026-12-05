@@ -1,0 +1,57 @@
+:root {
+  --sea-green: #06d6a0;
+  --marigold: #ffc145;
+  --coral: #f78c6b;
+  --cerulean: #118ab2;
+  --raspberry: #ef476f;
+  --midnight: #073b4c;
+  --sea-mist: #cdd8db;
+  --page-bg: #f0f4f5;
+  --panel-bg: #ffffff;
+  /* Sea Green and Marigold darkened for small text on light backgrounds */
+  --sea-green-ink: #047857;
+  --marigold-ink: #8a5a00;
+
+  --font-body: 'Instrument Sans', system-ui, sans-serif;
+  --font-accent: 'Instrument Serif', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  font-family: var(--font-body);
+  color: var(--midnight);
+  background: var(--page-bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--panel-bg);
+  border-radius: 16px;
+  padding: 16px 24px;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--midnight);
+  text-decoration: none;
+}
+
+.tagline {
+  font-family: var(--font-accent);
+  font-size: 1.5rem;
+}
