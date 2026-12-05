@@ -45,6 +45,41 @@ def test_unknown_sort_is_rejected(client):
     assert client.get("/api/products", params={"sort": "name"}).status_code == 422
 
 
+# Filters: battery, price range, in stock
+
+
+def ids(client, **params):
+    res = client.get("/api/products", params=params)
+    assert res.status_code == 200, res.text
+    return [p["id"] for p in res.json()]
+
+
+def test_battery_min_leaves_out_accessories(client):
+    assert ids(client, battery_min=88) == ["d01", "d04", "d07", "d08"]
+    assert "d09" not in ids(client, battery_min=0)
+
+
+def test_price_range(client):
+    assert ids(client, price_min=5_000_000, price_max=9_000_000) == ["d02", "d03", "d07"]
+    assert ids(client, price_max=200_000) == ["d09"]
+
+
+def test_in_stock_hides_sold_out(client):
+    found = ids(client, in_stock="true")
+    assert len(found) == 8
+    assert "d03" not in found and "d08" not in found
+
+
+def test_filters_and_sort_combine(client):
+    assert ids(client, in_stock="true", category="may-tinh-bang", sort="price_desc") == ["d07"]
+
+
+def test_bad_filter_values_are_rejected(client):
+    assert client.get("/api/products", params={"battery_min": 101}).status_code == 422
+    assert client.get("/api/products", params={"price_min": -1}).status_code == 422
+    assert client.get("/api/products", params={"in_stock": "maybe"}).status_code == 422
+
+
 # Order status
 
 

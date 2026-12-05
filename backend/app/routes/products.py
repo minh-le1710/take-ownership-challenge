@@ -1,6 +1,6 @@
 """Store endpoints: health, meta, product list and product detail."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import Engine, func, nulls_last, select
 
 from ..db import IMAGES_DIR, get_engine, load_seed
@@ -36,6 +36,10 @@ def list_products(
     category: CategoryCode | None = None,
     grade: GradeCode | None = None,
     sort: ProductSort | None = None,
+    battery_min: int | None = Query(default=None, ge=0, le=100),
+    price_min: int | None = Query(default=None, ge=0),
+    price_max: int | None = Query(default=None, ge=0),
+    in_stock: bool = False,
     engine: Engine = Depends(get_engine),
 ) -> list[Product]:
     stmt = select(products)
@@ -47,6 +51,15 @@ def list_products(
         stmt = stmt.where(products.c.category == category)
     if grade:
         stmt = stmt.where(products.c.grade == grade)
+    if battery_min is not None:
+        # Accessories have no battery (null), so a battery filter leaves them out.
+        stmt = stmt.where(products.c.battery >= battery_min)
+    if price_min is not None:
+        stmt = stmt.where(products.c.price >= price_min)
+    if price_max is not None:
+        stmt = stmt.where(products.c.price <= price_max)
+    if in_stock:
+        stmt = stmt.where(products.c.stock > 0)
     with engine.connect() as conn:
         rows = conn.execute(stmt).all()
     return [product_from_row(r) for r in rows]
