@@ -1,13 +1,52 @@
-// App shell. Routes and pages are added in Implementation steps 6 to 12.
-export default function App() {
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { BrowserRouter, Outlet, Route, Routes } from 'react-router-dom'
+import { CartProvider } from './cart'
+import Footer from './components/Footer'
+import Header from './components/Header'
+import AdminOrders from './pages/AdminOrders'
+import AdminProducts from './pages/AdminProducts'
+import Cart from './pages/Cart'
+import Checkout from './pages/Checkout'
+import Confirmation from './pages/Confirmation'
+import Home from './pages/Home'
+import NotFound from './pages/NotFound'
+import Product from './pages/Product'
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
+})
+
+function Layout() {
   return (
     <div className="page">
-      <header className="site-header">
-        <a className="brand" href="/">Take Ownership</a>
-      </header>
-      <main>
-        <p className="tagline">Máy đã qua kiểm tra, ghi rõ tình trạng và pin.</p>
+      <Header />
+      <main className="page-main">
+        <Outlet />
       </main>
+      <Footer />
     </div>
+  )
+}
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <CartProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Home />} />
+              <Route path="products/:id" element={<Product />} />
+              <Route path="cart" element={<Cart />} />
+              <Route path="checkout" element={<Checkout />} />
+              <Route path="confirmation/:code" element={<Confirmation />} />
+              <Route path="admin" element={<AdminProducts />} />
+              <Route path="admin/orders" element={<AdminOrders />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </CartProvider>
+    </QueryClientProvider>
   )
 }
