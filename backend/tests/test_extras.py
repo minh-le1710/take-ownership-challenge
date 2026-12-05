@@ -14,7 +14,7 @@ def stock(client, product_id):
 
 
 def set_status(client, code, status):
-    return client.put(f"/api/admin/orders/{code}/status", json={"status": status})
+    return client.patch(f"/api/admin/orders/{code}", json={"status": status})
 
 
 # Sort
@@ -109,7 +109,31 @@ def test_cancelled_order_cannot_reopen(client):
     set_status(client, order["code"], "cancelled")
     res = set_status(client, order["code"], "new")
     assert res.status_code == 409
-    assert res.json()["detail"]["code"] == "order_cancelled"
+    assert res.json()["detail"]["code"] == "invalid_transition"
+
+
+def test_completed_order_cannot_move_back(client):
+    order = place(client, [{"product_id": "d09", "quantity": 2}])
+    set_status(client, order["code"], "completed")
+    for status in ("shipping", "cancelled"):
+        res = set_status(client, order["code"], status)
+        assert res.status_code == 409
+        assert res.json()["detail"]["code"] == "invalid_transition"
+    assert stock(client, "d09") == 28  # a refused cancel returns nothing
+
+
+def test_shipping_order_can_still_be_cancelled(client):
+    order = place(client, [{"product_id": "d09", "quantity": 2}])
+    set_status(client, order["code"], "shipping")
+    assert set_status(client, order["code"], "cancelled").status_code == 200
+    assert stock(client, "d09") == 30
+
+
+def test_old_put_status_route_still_works(client):
+    order = place(client, [{"product_id": "d09", "quantity": 1}])
+    res = client.put(f"/api/admin/orders/{order['code']}/status", json={"status": "shipping"})
+    assert res.status_code == 200
+    assert res.json()["status"] == "shipping"
 
 
 def test_status_change_errors(client):
@@ -174,11 +198,9 @@ def test_delete_missing_product(client):
     assert client.delete("/api/admin/products/nope").status_code == 404
 
 
-def test_deleted_product_keeps_its_past_orders(client):
-    order = place(client, [{"product_id": "d10", "quantity": 1}])
-    client.delete("/api/admin/products/d10")
-    res = client.get(f"/api/orders/{order['code']}")
-    assert res.status_code == 200
-    assert res.json()["lines"][0]["product_name"] == "AirPods Pro thế hệ 2"
-    # Cancelling it still works; there is no stock left to return.
-    assert set_status(client, order["code"], "cancelled").status_code == 200
+def test_ordered_product_cannot_be_deleted(client):
+    place(client, [{"product_id": "d10", "quantity": 1}])
+    res = client.delete("/api/admin/products/d10")
+    assert res.status_code == 409
+    assert res.json()["detail"] == {"code": "has_orders", "product_id": "d10", "available": 6}
+    assert client.get("/api/products/d10").status_code == 200

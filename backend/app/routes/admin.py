@@ -109,36 +109,53 @@ def list_orders(engine: Engine = Depends(get_engine)) -> list[Order]:
 
 @router.delete("/products/{product_id}", status_code=204)
 def delete_product(product_id: str, engine: Engine = Depends(get_engine)) -> Response:
-    # Past orders keep working: each order line stores its own product name and unit price.
+    """Delete a product that no order uses; one that was ordered is kept so its orders stay complete."""
     with engine.begin() as conn:
-        result = conn.execute(delete(products).where(products.c.id == product_id))
-    if result.rowcount == 0:
-        raise HTTPException(status_code=404, detail="Not found")
+        exists = conn.execute(select(products.c.stock).where(products.c.id == product_id)).first()
+        if exists is None:
+            raise HTTPException(status_code=404, detail="Not found")
+        ordered = conn.execute(
+            select(order_lines.c.id).where(order_lines.c.product_id == product_id).limit(1)
+        ).first()
+        if ordered is not None:
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "has_orders", "product_id": product_id, "available": exists.stock},
+            )
+        conn.execute(delete(products).where(products.c.id == product_id))
     return Response(status_code=204)
 
 
-@router.put("/orders/{code}/status")
+# Completed and cancelled are final: moving out of them is refused.
+FINAL_STATUSES = {"completed", "cancelled"}
+
+
+@router.patch("/orders/{code}")
+@router.put("/orders/{code}/status")  # kept for callers of the first version
 def change_order_status(code: str, body: StatusUpdate, engine: Engine = Depends(get_engine)) -> Order:
-    """Move an order to a new status. Cancelling puts its items back in stock; a cancelled order stays cancelled."""
+    """Move an order to a new status. Cancelling puts its items back in stock, in the same transaction."""
     with engine.begin() as conn:
         row = conn.execute(select(orders.c.id, orders.c.status).where(orders.c.code == code)).first()
         if row is None:
             raise HTTPException(status_code=404, detail="Not found")
         order_id, current = row
-        if current == "cancelled" and body.status != "cancelled":
-            # Reopening would need the stock again, which may be gone; refuse instead of overselling.
-            raise HTTPException(status_code=409, detail={"code": "order_cancelled", "order_code": code})
-        if body.status == "cancelled" and current != "cancelled":
-            lines = conn.execute(
-                select(order_lines.c.product_id, order_lines.c.quantity).where(order_lines.c.order_id == order_id)
-            ).all()
-            for product_id, quantity in lines:
-                # A product deleted since the order has no stock to return; the update then touches no row.
-                conn.execute(
-                    update(products).where(products.c.id == product_id).values(stock=products.c.stock + quantity)
+        if body.status != current:
+            if current in FINAL_STATUSES:
+                raise HTTPException(
+                    status_code=409,
+                    detail={"code": "invalid_transition", "order_code": code, "status": current},
                 )
-        conn.execute(update(orders).where(orders.c.id == order_id).values(status=body.status))
+            if body.status == "cancelled":
+                lines = conn.execute(
+                    select(order_lines.c.product_id, order_lines.c.quantity).where(order_lines.c.order_id == order_id)
+                ).all()
+                for product_id, quantity in lines:
+                    conn.execute(
+                        update(products).where(products.c.id == product_id).values(stock=products.c.stock + quantity)
+                    )
+            conn.execute(update(orders).where(orders.c.id == order_id).values(status=body.status))
     return load_order(engine, code)
+
 
 
 @router.get("/overview")
