@@ -56,5 +56,6 @@ def quote_cart(body: QuoteRequest, engine: Engine = Depends(get_engine)) -> Quot
     with engine.connect() as conn:
         lines = build_quote_lines(conn, merged)
     can_order = bool(lines) and all(line.error is None for line in lines)
-    subtotal, shipping_fee, total = order_totals([line.line_total for line in lines])
+    # Totals cover only lines that can be bought; a cart with none of them costs (0, 0, 0), not a lone shipping fee.
+    subtotal, shipping_fee, total = order_totals([line.line_total for line in lines if line.error is None])
     return Quote(lines=lines, subtotal=subtotal, shipping_fee=shipping_fee, total=total, can_order=can_order)

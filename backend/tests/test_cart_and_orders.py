@@ -104,3 +104,18 @@ def test_get_order_by_code(client):
 
 def test_get_order_not_found(client):
     assert client.get("/api/orders/TO-999999").status_code == 404
+
+
+def test_quote_with_only_bad_lines_charges_nothing(client):
+    body = quote(client, [{"product_id": "d06", "quantity": 99}, {"product_id": "d03", "quantity": 1}]).json()
+    assert (body["subtotal"], body["shipping_fee"], body["total"]) == (0, 0, 0)
+    assert body["can_order"] is False
+
+
+def test_quote_totals_skip_bad_lines(client):
+    # One valid charger line (190.000) and one over-stock line: totals count only the valid line.
+    body = quote(client, [{"product_id": "d09", "quantity": 1}, {"product_id": "d06", "quantity": 99}]).json()
+    assert body["subtotal"] == 190_000
+    assert body["shipping_fee"] == 30_000
+    assert body["total"] == 220_000
+    assert body["can_order"] is False
