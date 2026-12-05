@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from fastapi import Request
-from sqlalchemy import Engine, create_engine, insert, inspect
+from sqlalchemy import Engine, create_engine, event, insert, inspect
 from sqlalchemy.engine import URL
 
 from .models import metadata, products
@@ -23,10 +23,21 @@ def db_path_from_env() -> Path:
     return Path(os.environ.get("TO_DB_PATH") or DEFAULT_DB_PATH)
 
 
+def _casefold(value: str | None) -> str | None:
+    return value.casefold() if value is not None else None
+
+
 def make_engine(db_path: Path) -> Engine:
     db_path = Path(db_path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    return create_engine(URL.create("sqlite", database=str(db_path)))
+    engine = create_engine(URL.create("sqlite", database=str(db_path)))
+
+    @event.listens_for(engine, "connect")
+    def _on_connect(dbapi_conn, _record):
+        # SQLite's lower() only folds ASCII; this lets name search ignore case for "Sạc", "THẾ HỆ", etc.
+        dbapi_conn.create_function("casefold", 1, _casefold, deterministic=True)
+
+    return engine
 
 
 @lru_cache

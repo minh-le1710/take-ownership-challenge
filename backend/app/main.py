@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from .db import IMAGES_DIR, db_path_from_env, init_db, make_engine
-from .routes import products
+from .routes import admin, cart, orders, products
 
 
 def create_app(db_path: Path | None = None, reset: bool | None = None) -> FastAPI:
@@ -19,6 +19,9 @@ def create_app(db_path: Path | None = None, reset: bool | None = None) -> FastAP
     app = FastAPI(title="Take Ownership")
     app.state.engine = engine
     app.include_router(products.router)
+    app.include_router(cart.router)
+    app.include_router(orders.router)
+    app.include_router(admin.router)
     # The seed `image` field is relative to seed/, e.g. images/pixel-6.jpg -> /images/pixel-6.jpg
     app.mount("/images", StaticFiles(directory=IMAGES_DIR), name="images")
     return app

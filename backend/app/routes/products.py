@@ -1,11 +1,11 @@
-"""Store product endpoints."""
+"""Store endpoints: health, meta, product list and product detail."""
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import Engine, select
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import Engine, func, select
 
-from ..db import get_engine
+from ..db import IMAGES_DIR, get_engine, load_seed
 from ..models import products
-from ..schemas import Product, product_from_row
+from ..schemas import STATUSES, CategoryCode, GradeCode, Meta, Product, product_from_row
 
 router = APIRouter(prefix="/api")
 
@@ -15,8 +15,37 @@ def health() -> dict:
     return {"status": "ok"}
 
 
+@router.get("/meta")
+def meta() -> Meta:
+    seed = load_seed()
+    images = sorted(f"images/{p.name}" for p in IMAGES_DIR.glob("*.jpg"))
+    return Meta(categories=seed["categories"], grades=seed["grades"], statuses=STATUSES, images=images)
+
+
 @router.get("/products")
-def list_products(engine: Engine = Depends(get_engine)) -> list[Product]:
+def list_products(
+    q: str | None = None,
+    category: CategoryCode | None = None,
+    grade: GradeCode | None = None,
+    engine: Engine = Depends(get_engine),
+) -> list[Product]:
+    stmt = select(products).order_by(products.c.id)
+    term = (q or "").strip()
+    if term:
+        stmt = stmt.where(func.casefold(products.c.name).contains(term.casefold(), autoescape=True))
+    if category:
+        stmt = stmt.where(products.c.category == category)
+    if grade:
+        stmt = stmt.where(products.c.grade == grade)
     with engine.connect() as conn:
-        rows = conn.execute(select(products).order_by(products.c.id)).all()
+        rows = conn.execute(stmt).all()
     return [product_from_row(r) for r in rows]
+
+
+@router.get("/products/{product_id}")
+def get_product(product_id: str, engine: Engine = Depends(get_engine)) -> Product:
+    with engine.connect() as conn:
+        row = conn.execute(select(products).where(products.c.id == product_id)).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    return product_from_row(row)
