@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCart } from '../cart'
 import { CATEGORY_CODES, CATEGORY_LABELS, t } from '../labels'
+import { CartIcon, SearchIcon, UserIcon } from './icons'
 import Logo from './Logo'
 
 export default function Header() {
@@ -30,6 +31,7 @@ export default function Header() {
         </Link>
 
         <form className="header-search" onSubmit={search} role="search">
+          <SearchIcon className="header-search-icon" />
           <input
             type="search"
             value={term}
@@ -45,9 +47,11 @@ export default function Header() {
 
         <div className="header-actions">
           <NavLink to="/admin" className="header-admin" data-testid="header-admin-link">
-            {t.admin}
+            <UserIcon />
+            <span>{t.admin}</span>
           </NavLink>
           <NavLink to="/cart" className="cart-link" data-testid="header-cart-link">
+            <CartIcon />
             <span className="cart-link-label">{t.cart}</span>
             <span className="cart-count num" data-testid="header-cart-count">
               {count}

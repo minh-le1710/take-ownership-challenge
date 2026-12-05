@@ -71,13 +71,15 @@ a {
 
 /* Layout */
 .page {
-  max-width: 1200px;
+  width: 100%;
   margin: 0 auto;
   padding: 0 0 40px;
 }
 
 .page-main {
-  margin-top: 24px;
+  width: 100%;
+  max-width: 1560px;
+  margin: 24px auto 0;
   padding: 0 32px;
 }
 
@@ -91,12 +93,21 @@ a {
 .header-top {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
   background: var(--midnight);
   padding: 14px 32px;
 }
 
+.header-top,
+.header-categories {
+  max-width: 1560px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .header-top .brand {
+  display: inline-flex;
+  align-items: center;
   font-weight: 700;
   font-size: 1.3rem;
   color: #fff;
@@ -105,23 +116,36 @@ a {
   white-space: nowrap;
 }
 
+.header-top .brand svg {
+  display: block;
+}
+
 .header-search {
   flex: 1;
   display: flex;
+  align-items: center;
   background: #fff;
   border-radius: 999px;
   overflow: hidden;
   max-width: 640px;
+  height: 44px;
+}
+
+.header-search-icon {
+  font-size: 1.15rem;
+  color: var(--muted);
+  margin-left: 16px;
 }
 
 .header-search input {
   flex: 1;
+  align-self: stretch;
   font: inherit;
   font-size: 1rem;
   border: none;
   background: transparent;
   color: var(--midnight);
-  padding: 11px 18px;
+  padding: 0 14px;
 }
 
 .header-search input:focus {
@@ -129,12 +153,15 @@ a {
 }
 
 .header-search-button {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
   font: inherit;
   font-weight: 600;
   border: none;
   background: var(--sea-green);
   color: var(--midnight);
-  padding: 0 20px;
+  padding: 0 22px;
   cursor: pointer;
 }
 
@@ -145,14 +172,21 @@ a {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
 }
 
 .header-admin {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   color: var(--sea-mist);
   text-decoration: none;
   font-weight: 500;
   white-space: nowrap;
+}
+
+.header-admin svg {
+  font-size: 1.15rem;
 }
 
 .header-admin:hover,
@@ -168,9 +202,13 @@ a {
   text-decoration: none;
   font-weight: 600;
   background: rgba(255, 255, 255, 0.12);
-  padding: 8px 16px;
+  padding: 9px 16px;
   border-radius: 999px;
   white-space: nowrap;
+}
+
+.cart-link svg {
+  font-size: 1.2rem;
 }
 
 .cart-link:hover,
@@ -195,6 +233,7 @@ a {
 
 .header-categories {
   display: flex;
+  align-items: center;
   gap: 4px;
   background: var(--sea-green);
   padding: 4px 32px;
@@ -231,7 +270,7 @@ a {
   display: grid;
   grid-template-columns: 1.6fr 1fr 1fr 1.2fr;
   gap: 32px;
-  max-width: 1200px;
+  max-width: 1560px;
   margin: 0 auto;
 }
 
@@ -282,7 +321,7 @@ a {
 }
 
 .footer-bottom {
-  max-width: 1200px;
+  max-width: 1560px;
   margin: 28px auto 0;
   padding-top: 20px;
   display: flex;
@@ -303,7 +342,10 @@ a {
 
 /* Buttons */
 .button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   font: inherit;
   font-weight: 600;
   border: none;
@@ -311,6 +353,10 @@ a {
   padding: 10px 20px;
   cursor: pointer;
   text-decoration: none;
+}
+
+.button svg {
+  font-size: 1.1em;
 }
 
 .button-primary {
@@ -402,7 +448,7 @@ a:focus-visible {
 
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 20px;
 }
 
@@ -994,4 +1040,35 @@ a:focus-visible {
 
 .form-grid .field-grow {
   grid-column: 1 / -1;
+}
+
+/* Icon buttons */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+
+.icon-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-text-button svg,
+.icon-button svg {
+  font-size: 1.05em;
+}
+
+/* Consistent vertical rhythm between top-level sections on a page */
+.home > * + *,
+.cart > * + *,
+.checkout > * + *,
+.admin > * + * {
+  margin-top: 20px;
+}
+
+.home-intro {
+  margin-bottom: 0;
 }

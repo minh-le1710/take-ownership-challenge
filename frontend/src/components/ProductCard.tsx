@@ -3,6 +3,7 @@ import { CATEGORY_LABELS, t } from '../labels'
 import type { Product } from '../types'
 import BatteryBar from './BatteryBar'
 import GradeBadge from './GradeBadge'
+import { CartPlusIcon } from './icons'
 import Money from './Money'
 
 export default function ProductCard({ product }: { product: Product }) {
@@ -37,7 +38,7 @@ export default function ProductCard({ product }: { product: Product }) {
         <BatteryBar value={p.battery} testId="product-card-battery" />
         <Money value={p.price} className="product-card-price" testId="product-card-price" />
         <span className={p.sold_out ? 'button card-buy is-disabled' : 'button button-primary card-buy'} data-testid="product-card-buy">
-          {p.sold_out ? t.soldOut : t.addToCart}
+          {p.sold_out ? t.soldOut : (<><CartPlusIcon /> {t.addToCart}</>)}
         </span>
       </div>
     </Link>

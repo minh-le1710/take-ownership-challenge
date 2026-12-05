@@ -20,12 +20,12 @@ export default function Checkout() {
     formState: { errors },
   } = useForm<Customer>({ defaultValues: { name: '', phone: '', email: '', address: '' } })
 
-  if (lines.length === 0) return <Navigate to="/cart" replace />
+  if (lines.length === 0 && !placeOrder.isSuccess) return <Navigate to="/cart" replace />
 
   async function onSubmit(customer: Customer) {
     const order = await placeOrder.mutateAsync({ customer, lines })
     clear()
-    navigate(`/confirmation/${order.code}`)
+    navigate(`/confirmation/${order.code}`, { replace: true })
   }
 
   const data = quote.data

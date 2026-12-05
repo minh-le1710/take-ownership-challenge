@@ -25,7 +25,7 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      command: 'npm run dev -w frontend',
+      command: 'npm run dev -w frontend -- --bypass-lock',
       url: `http://127.0.0.1:${WEB_PORT}`,
       env: { API_TARGET: `http://127.0.0.1:${API_PORT}`, WEB_PORT: String(WEB_PORT) },
       reuseExistingServer: false,

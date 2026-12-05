@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useProduct } from '../api'
 import BatteryBar from '../components/BatteryBar'
 import GradeBadge from '../components/GradeBadge'
+import { CartPlusIcon } from '../components/icons'
 import Money from '../components/Money'
 import { useCart } from '../cart'
 import { CATEGORY_LABELS, GRADE_LABELS, t } from '../labels'
@@ -79,7 +80,7 @@ export default function Product() {
                 navigate('/cart')
               }}
             >
-              {t.addToCart}
+              <CartPlusIcon /> {t.addToCart}
             </button>
           </div>
         ) : (

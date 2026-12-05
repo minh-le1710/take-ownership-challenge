@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMeta, useProducts, useSaveProduct } from '../api'
 import GradeBadge from '../components/GradeBadge'
+import { PencilIcon, PlusIcon } from '../components/icons'
 import Money from '../components/Money'
 import { CATEGORY_CODES, CATEGORY_LABELS, GRADE_CODES, GRADE_LABELS, t } from '../labels'
 import type { Product, ProductInput } from '../types'
@@ -76,7 +77,7 @@ export default function AdminProducts() {
       </div>
 
       <button type="button" className="button button-primary" data-testid="admin-new-product" onClick={() => open(null)}>
-        {t.newProduct}
+        <PlusIcon /> {t.newProduct}
       </button>
 
       {products.isPending && <p className="muted">{t.loading}</p>}
@@ -104,8 +105,8 @@ export default function AdminProducts() {
                   <td className="num-col"><Money value={p.price} /></td>
                   <td className="num-col num">{p.stock}</td>
                   <td>
-                    <button type="button" className="link-button" data-testid="admin-edit-product" onClick={() => open(p)}>
-                      {t.edit}
+                    <button type="button" className="link-button icon-text-button" data-testid="admin-edit-product" onClick={() => open(p)}>
+                      <PencilIcon /> {t.edit}
                     </button>
                   </td>
                 </tr>

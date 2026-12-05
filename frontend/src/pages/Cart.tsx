@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuote } from '../api'
+import { TrashIcon } from '../components/icons'
 import Money from '../components/Money'
 import { useCart } from '../cart'
 import { t } from '../labels'
@@ -66,11 +67,13 @@ export default function Cart() {
               <Money value={line.line_total} className="cart-row-total" testId="cart-row-total" />
               <button
                 type="button"
-                className="link-button"
+                className="link-button icon-button"
                 onClick={() => remove(line.product_id)}
                 data-testid="cart-row-remove"
+                aria-label={t.remove}
+                title={t.remove}
               >
-                {t.remove}
+                <TrashIcon />
               </button>
             </div>
           )

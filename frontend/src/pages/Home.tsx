@@ -1,8 +1,9 @@
 import { useSearchParams } from 'react-router-dom'
+import { useRef } from 'react'
 import { useMeta, useProducts } from '../api'
 import ProductCard from '../components/ProductCard'
 import { CATEGORY_CODES, CATEGORY_LABELS, GRADE_CODES, GRADE_LABELS, t } from '../labels'
-import type { CategoryCode, GradeCode, ProductFilters } from '../types'
+import type { CategoryCode, GradeCode, Product, ProductFilters } from '../types'
 
 function pick<T extends string>(value: string | null, allowed: readonly T[]): T | undefined {
   return allowed.includes(value as T) ? (value as T) : undefined
@@ -17,6 +18,11 @@ export default function Home() {
   }
   const meta = useMeta()
   const products = useProducts(filters)
+
+  // Hold the last loaded list so the grid never blanks out while a filter change refetches.
+  const lastList = useRef<Product[] | null>(null)
+  if (products.data) lastList.current = products.data
+  const shown = products.data ?? lastList.current
 
   const categories = meta.data?.categories.map((c) => c.slug) ?? CATEGORY_CODES
   const grades = meta.data?.grades.map((g) => g.code) ?? GRADE_CODES
@@ -83,18 +89,18 @@ export default function Home() {
         </label>
       </section>
 
-      {products.isPending && <p className="muted">{t.loading}</p>}
-      {products.isError && <p className="error-text">{t.loadError}</p>}
-      {products.data && (
+      {products.isPending && !shown && <p className="muted">{t.loading}</p>}
+      {products.isError && !shown && <p className="error-text">{t.loadError}</p>}
+      {shown && (
         <>
           <p className="muted result-count" data-testid="home-result-count">
-            {t.resultCount(products.data.length)}
+            {t.resultCount(shown.length)}
           </p>
-          {products.data.length === 0 ? (
-            <p className="panel empty-state">{t.noResults}</p>
+          {shown.length === 0 ? (
+            !products.isFetching && <p className="panel empty-state">{t.noResults}</p>
           ) : (
             <div className="product-grid" data-testid="home-product-grid">
-              {products.data.map((p) => (
+              {shown.map((p) => (
                 <ProductCard key={p.id} product={p} />
               ))}
             </div>

@@ -51,6 +51,7 @@ export function useProducts(filters: ProductFilters) {
     queryKey: ['products', filters],
     queryFn: () => getJson<Product[]>(productsUrl(filters)),
     placeholderData: keepPreviousData,
+    staleTime: 60_000,
   })
 }
 
